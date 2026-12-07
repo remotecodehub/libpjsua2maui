@@ -812,8 +812,8 @@ jobs:
         LIBCRYPTO_IOS=()
         LIBCRYPTO_IOSSIM=()
         export OPENSSL_LOCAL_CONFIG_DIR=${{ github.workspace }}/res/ssl/config
-        SDKVERSION=$(xcrun -sdk ${{ matrix.sdk }} --show-sdk-version)
-        export SDKVERSION
+        SDK_PATH=$(xcrun --sdk ${{ matrix.sdk }} --show-sdk-path)
+        SDK_NAME=$(basename "${SDK_PATH}")
         export IOS_MIN_SDK_VERSION=15.0
         export CONFIG_DISABLE_BITCODE=true 
         export CONFIG_OPTIONS="no-dso no-shared no-engine no-tests no-unit-test no-ssl3 no-comp enable-ec_nistp_64_gcc_128"
@@ -827,7 +827,7 @@ jobs:
         # Cross compile references, see Configurations/10-main.conf
         export CROSS_COMPILE="${{ env.DEVELOPER }}/Toolchains/XcodeDefault.xctoolchain/usr/bin/"
         export CROSS_TOP="${{ env.DEVELOPER }}/Platforms/${{ matrix.platform }}.platform/Developer"
-        export CROSS_SDK="${{ matrix.platform }}${{ env.SDKVERSION }}.sdk"
+        export CROSS_SDK="${SDK_NAME}"
 
         # Prepare TARGETDIR  
         TARGETDIR="${{ env.OPENSSL_PATH }}/bin/${{ matrix.platform }}${{ env.SDKVERSION }}-${{ matrix.resolved_arch }}.sdk"
@@ -844,8 +844,8 @@ jobs:
         #     LOCAL_CONFIG_OPTIONS="${LOCAL_CONFIG_OPTIONS} enable-ec_nistp_64_gcc_128"
         # fi
 
-        export CFLAGS="-isysroot ${CROSS_TOP}/SDKs/${CROSS_SDK} -mios-version-min=${IOS_MIN_SDK_VERSION}"
-        export LDFLAGS="-isysroot ${CROSS_TOP}/SDKs/${CROSS_SDK}"
+        export CFLAGS="-isysroot ${SDK_PATH} -mios-version-min=${IOS_MIN_SDK_VERSION}"
+        export LDFLAGS="-isysroot ${SDK_PATH}"
 
         # Run Configure
         ./Configure ${LOCAL_CONFIG_OPTIONS} no-tests 
@@ -933,6 +933,8 @@ jobs:
           LIBCRYPTO_IOSSIM=()
           export OPENSSL_LOCAL_CONFIG_DIR=${{ github.workspace }}/res/ssl/config
           export SDKVERSION=${{ env.SDKVERSION }}
+          SDK_PATH=$(xcrun --sdk ${{ matrix.sdk }} --show-sdk-path)
+          SDK_NAME=$(basename "${SDK_PATH}")
           export MACOSX_MIN_SDK_VERSION=15.0
           export CONFIG_DISABLE_BITCODE=true 
           export CONFIG_OPTIONS="no-dso no-shared no-engine no-tests no-unit-test no-ssl3 no-comp enable-ec_nistp_64_gcc_128"
@@ -944,7 +946,7 @@ jobs:
           # Cross compile references, see Configurations/10-main.conf
           export CROSS_COMPILE="${{ env.DEVELOPER }}/Toolchains/XcodeDefault.xctoolchain/usr/bin/"
           export CROSS_TOP="${{ env.DEVELOPER }}/Platforms/MacOSX.platform/Developer"
-          export CROSS_SDK="MacOSX${SDKVERSION}.sdk"
+          export CROSS_SDK="${SDK_NAME}"
 
           # Prepare TARGET_DIR  
           mkdir -p "${{ env.BUILT_SDK_PATH }}"
@@ -959,8 +961,8 @@ jobs:
               LOCAL_CONFIG_OPTIONS="${LOCAL_CONFIG_OPTIONS} enable-ec_nistp_64_gcc_128"
           fi
 
-          export CFLAGS="-isysroot ${CROSS_TOP}/SDKs/${CROSS_SDK} -mios-version-min=${MACOSX_MIN_SDK_VERSION}"
-          export LDFLAGS="-isysroot ${CROSS_TOP}/SDKs/${CROSS_SDK}"
+          export CFLAGS="-isysroot ${SDK_PATH} -mios-version-min=${MACOSX_MIN_SDK_VERSION}"
+          export LDFLAGS="-isysroot ${SDK_PATH}"
 
           # Run Configure
           ./Configure ${LOCAL_CONFIG_OPTIONS} no-tests > ../logs/openssl-config-${{ matrix.arch }}.log 
@@ -1550,7 +1552,7 @@ jobs:
         sudo mkdir -p /home/runner/libpjsua2 
         
         DEPS="unzip git curl bzip2 binutils make autoconf openssl \
-          libssl-dev libopus0 libpcre3 libpcre3-dev build-essential nasm python3 libstdc++6 \
+          libssl-dev libopus0 libpcre2-dev build-essential nasm python3 libstdc++6 \
           libpthread-stubs0-dev \
           libc6-dev"
         sudo sh -c "dpkg --add-architecture i386; apt-get update  && apt-get install -y ${DEPS}"

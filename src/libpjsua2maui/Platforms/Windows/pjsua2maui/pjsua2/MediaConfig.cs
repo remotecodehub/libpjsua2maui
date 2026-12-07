@@ -133,10 +133,9 @@ public class MediaConfig : PersistentObject {
 
   /// Total number of threads that can be used by the conference bridge
   /// including get_frame() thread.
-  /// This value is used to determine if the conference bridge should be
-  /// implemented as a parallel bridge or not.
-  /// If this value is set to 1, the conference bridge will be implemented as a
-  /// serial bridge, otherwise it will be implemented as a parallel bridge.
+  /// If this value is set to 1, the conference bridge processes the ports
+  /// sequentially in the get_frame() thread, otherwise it processes them
+  /// in parallel using additional worker threads.
   /// Should not be less than 1.
   /// This value is ignored by all conference backends except for the
   /// multithreaded conference bridge backend
@@ -148,6 +147,25 @@ public class MediaConfig : PersistentObject {
     } 
     get {
       uint ret = pjsua2PINVOKE.MediaConfig_confThreads_get(swigCPtr);
+      return ret;
+    } 
+  }
+
+  /// The priority of the conference bridge worker threads, see
+  /// pjmedia_conf_param::worker_thread_prio for more info. The valid value
+  /// range is platform dependent, while zero means the worker threads will
+  /// use the priority assigned by the OS, and PJMEDIA_CONF_THREAD_PRIO_MAX
+  /// the highest priority.
+  /// This value is ignored by all conference backends except for the
+  /// multithreaded conference bridge backend
+  /// (PJMEDIA_CONF_PARALLEL_BRIDGE_BACKEND).
+  /// Default value: PJMEDIA_CONF_THREAD_PRIO_MAX
+  public int confThreadPrio {
+    set {
+      pjsua2PINVOKE.MediaConfig_confThreadPrio_set(swigCPtr, value);
+    } 
+    get {
+      int ret = pjsua2PINVOKE.MediaConfig_confThreadPrio_get(swigCPtr);
       return ret;
     } 
   }
@@ -375,8 +393,11 @@ public class MediaConfig : PersistentObject {
   }
 
   /// Specify idle time of sound device before it is automatically closed,
-  /// in seconds. Use value -1 to disable the auto-close feature of sound
-  /// device
+  /// in seconds. The sound device is idle when there is no active call and
+  /// no connection in the conference bridge. This also applies to a sound
+  /// device opened by the application, e.g. via
+  /// AudDevManager::setPlaybackDev() or AudDevManager::setNullDev(). Use
+  /// value -1 to disable the auto-close feature of sound device.
   /// Default : 1
   public int sndAutoCloseTime {
     set {

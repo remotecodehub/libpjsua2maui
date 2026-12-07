@@ -11,6 +11,12 @@
 namespace libpjsua2.maui {
 
 /// TLS transport settings, to be specified in TransportConfig.
+/// This is also used for the TURN TLS settings in
+/// AccountNatConfig::turnTlsConfig, where the following fields are ignored:
+/// *method*, *verifyClient*, *requireClientCert*, *qosType*,
+/// *qosParams*, and *qosIgnoreError*. For TURN TLS, the QoS settings are
+/// taken from the media transport config. Conversely, *certNameMatchFlags*
+/// is only used for TURN TLS.
 public class TlsConfig : PersistentObject {
   private global::System.Runtime.InteropServices.HandleRef swigCPtr;
 
@@ -61,6 +67,19 @@ public class TlsConfig : PersistentObject {
     } 
   }
 
+  /// Certificate of Authority (CA) list directory path.
+  public string CaListPath {
+    set {
+      pjsua2PINVOKE.TlsConfig_CaListPath_set(swigCPtr, value);
+      if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+    } 
+    get {
+      string ret = pjsua2PINVOKE.TlsConfig_CaListPath_get(swigCPtr);
+      if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+      return ret;
+    } 
+  }
+
   /// Public endpoint certificate file, which will be used as client-
   /// side  certificate for outgoing TLS connection, and server-side
   /// certificate for incoming TLS connection.
@@ -102,8 +121,8 @@ public class TlsConfig : PersistentObject {
     } 
   }
 
-  /// Certificate of Authority (CA) buffer. If CaListFile, certFile or
-  /// privKeyFile are set, this setting will be ignored.
+  /// Certificate of Authority (CA) buffer. If CaListFile, CaListPath,
+  /// certFile or privKeyFile are set, this setting will be ignored.
   public string CaBuf {
     set {
       pjsua2PINVOKE.TlsConfig_CaBuf_set(swigCPtr, value);
@@ -118,8 +137,8 @@ public class TlsConfig : PersistentObject {
 
   /// Public endpoint certificate buffer, which will be used as client-
   /// side  certificate for outgoing TLS connection, and server-side
-  /// certificate for incoming TLS connection. If CaListFile, certFile or
-  /// privKeyFile are set, this setting will be ignored.
+  /// certificate for incoming TLS connection. If CaListFile, CaListPath,
+  /// certFile or privKeyFile are set, this setting will be ignored.
   public string certBuf {
     set {
       pjsua2PINVOKE.TlsConfig_certBuf_set(swigCPtr, value);
@@ -133,8 +152,8 @@ public class TlsConfig : PersistentObject {
   }
 
   /// Optional private key buffer of the endpoint certificate to be used.
-  /// If CaListFile, certFile or privKeyFile are set, this setting will
-  /// be ignored.
+  /// If CaListFile, CaListPath, certFile or privKeyFile are set, this
+  /// setting will be ignored.
   public string privKeyBuf {
     set {
       pjsua2PINVOKE.TlsConfig_privKeyBuf_set(swigCPtr, value);
@@ -277,6 +296,15 @@ public class TlsConfig : PersistentObject {
   ///   error, otherwise PJSIP_TP_STATE_CONNECTED will be notified.
   /// In any cases, application can inspect pjsip_tls_state_info in the
   /// callback to see the verification detail.
+  /// For TURN TLS, if *verifyServer* is enabled, the connection to the
+  /// TURN server is closed whenever there is any TLS verification error,
+  /// including when the certificate does not identify the TURN server
+  /// name, otherwise the error is only logged. Some TLS backends, e.g:
+  /// mbedTLS when a CA is configured, may abort the TLS handshake on
+  /// verification failure regardless of this setting.
+  /// Note that verification requires the trusted CA certificates, e.g:
+  /// via *CaListFile*, as some platforms, e.g: Android, provide no
+  /// default CA store to the TLS backend.
   /// Default value is false.
   public bool verifyServer {
     set {
@@ -284,6 +312,26 @@ public class TlsConfig : PersistentObject {
     } 
     get {
       bool ret = pjsua2PINVOKE.TlsConfig_verifyServer_get(swigCPtr);
+      return ret;
+    } 
+  }
+
+  /// Bitmask of pj_ssl_cert_name_match_flag customizing how the server
+  /// name is matched against the certificate. Only used for TURN TLS.
+  /// The default matches the DNS and IP address entries of the
+  /// SubjectAltName extension only, as specified in RFC 9525. Set
+  /// PJ_SSL_CERT_NAME_MATCH_CN to also accept a server certificate that
+  /// reports no SubjectAltName entry and identifies the server with
+  /// its subject Common Name, which RFC 8489 section 6.2.3 still allows
+  /// for TURN and which self-signed and private CA certificates commonly
+  /// do.
+  /// Default value is 0.
+  public uint certNameMatchFlags {
+    set {
+      pjsua2PINVOKE.TlsConfig_certNameMatchFlags_set(swigCPtr, value);
+    } 
+    get {
+      uint ret = pjsua2PINVOKE.TlsConfig_certNameMatchFlags_get(swigCPtr);
       return ret;
     } 
   }

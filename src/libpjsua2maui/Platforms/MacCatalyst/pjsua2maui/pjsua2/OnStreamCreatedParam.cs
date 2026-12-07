@@ -100,6 +100,7 @@ public class OnStreamCreatedParam : global::System.IDisposable {
   /// On input, it specifies the audio media port of the stream. Application
   /// may modify this pointer to point to different media port to be
   /// registered to the conference bridge.
+  /// <remarks></remarks>
   public System.IntPtr pPort {
     set {
       pjsua2PINVOKE.OnStreamCreatedParam_pPort_set(swigCPtr, value);

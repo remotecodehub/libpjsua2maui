@@ -95,6 +95,17 @@ public class OnCallRxTextParam : global::System.IDisposable {
     } 
   }
 
+  /// The index of the text media stream that received the text.
+  public int medIdx {
+    set {
+      pjsua2PINVOKE.OnCallRxTextParam_medIdx_set(swigCPtr, value);
+    } 
+    get {
+      int ret = pjsua2PINVOKE.OnCallRxTextParam_medIdx_get(swigCPtr);
+      return ret;
+    } 
+  }
+
   public OnCallRxTextParam() : this(pjsua2PINVOKE.new_OnCallRxTextParam(), true) {
   }
 

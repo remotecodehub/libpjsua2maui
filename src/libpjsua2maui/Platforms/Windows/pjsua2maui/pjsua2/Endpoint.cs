@@ -322,6 +322,20 @@ public class Endpoint : global::System.IDisposable {
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
+  /// Update the nameservers of the DNS resolver, e.g: after the device
+  /// has moved to another network. Cached DNS responses are discarded.
+  /// An empty list disables the DNS resolver, the same as when no
+  /// nameserver is configured. This function may block if an entry is a
+  /// hostname. The libInit() must have been called before calling this
+  /// function.
+  /// <param name="prmServers">        Array of nameservers, at most four. Please
+  ///                              see UaConfig.nameserver about the format
+  ///                              of the entries.</param>
+  public void updateNameservers(StringVector prmServers) {
+    pjsua2PINVOKE.Endpoint_updateNameservers(swigCPtr, StringVector.getCPtr(prmServers));
+    if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+  }
+
   /// Auxiliary function to resolve and contact each of the STUN server
   /// entries (sequentially) to find which is usable. The libInit() must
   /// have been called before calling this function.
@@ -623,7 +637,9 @@ public class Endpoint : global::System.IDisposable {
   ///    configurable via *AccountConfig.ipChangeConfig.shutdownTp)*.
   /// 3. Update contact URI by sending re-Registration (this step is
   ///    configurable via a\ AccountConfig.natConfig.contactRewriteUse and
-  ///    a\ AccountConfig.natConfig.contactRewriteMethod)
+  ///    a\ AccountConfig.natConfig.contactRewriteMethod). An account
+  ///    unregistered with Account::setRegistration() is not registered
+  ///    again.
   /// 4. Hangup active calls (this step is configurable via
   ///    a\ AccountConfig.ipChangeConfig.hangupCalls) or
   ///    continue the call by sending re-INVITE

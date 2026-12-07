@@ -1005,6 +1005,9 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_SockOpt__SWIG_1___")]
   public static extern global::System.IntPtr new_SockOpt__SWIG_1(int jarg1, int jarg2, int jarg3);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_SockOpt__SWIG_2___")]
+  public static extern global::System.IntPtr new_SockOpt__SWIG_2(global::System.Runtime.InteropServices.HandleRef jarg1);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_SockOpt_setOptValInt___")]
   public static extern void SockOpt_setOptValInt(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
 
@@ -1034,6 +1037,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_TlsConfig_CaListFile_get___")]
   public static extern string TlsConfig_CaListFile_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_TlsConfig_CaListPath_set___")]
+  public static extern void TlsConfig_CaListPath_set(global::System.Runtime.InteropServices.HandleRef jarg1, string jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_TlsConfig_CaListPath_get___")]
+  public static extern string TlsConfig_CaListPath_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_TlsConfig_certFile_set___")]
   public static extern void TlsConfig_certFile_set(global::System.Runtime.InteropServices.HandleRef jarg1, string jarg2);
@@ -1124,6 +1133,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_TlsConfig_verifyServer_get___")]
   public static extern bool TlsConfig_verifyServer_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_TlsConfig_certNameMatchFlags_set___")]
+  public static extern void TlsConfig_certNameMatchFlags_set(global::System.Runtime.InteropServices.HandleRef jarg1, uint jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_TlsConfig_certNameMatchFlags_get___")]
+  public static extern uint TlsConfig_certNameMatchFlags_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_TlsConfig_verifyClient_set___")]
   public static extern void TlsConfig_verifyClient_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
@@ -3852,6 +3867,9 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AudioMediaPort_onFrameReceivedSwigExplicitAudioMediaPort___")]
   public static extern void AudioMediaPort_onFrameReceivedSwigExplicitAudioMediaPort(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AudioMediaPort_detachCallbacks___")]
+  public static extern void AudioMediaPort_detachCallbacks(global::System.Runtime.InteropServices.HandleRef jarg1);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AudioMediaPort_director_connect___")]
   public static extern void AudioMediaPort_director_connect(global::System.Runtime.InteropServices.HandleRef jarg1, AudioMediaPort.SwigDelegateAudioMediaPort_0 delegate0, AudioMediaPort.SwigDelegateAudioMediaPort_1 delegate1);
 
@@ -4178,6 +4196,9 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AudDevManager_setNullDev___")]
   public static extern void AudDevManager_setNullDev(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AudDevManager_setNullDev2___")]
+  public static extern void AudDevManager_setNullDev2(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AudDevManager_setNoDev___")]
   public static extern global::System.IntPtr AudDevManager_setNoDev(global::System.Runtime.InteropServices.HandleRef jarg1);
@@ -5526,6 +5547,12 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountSipConfig_ipv6Use_get___")]
   public static extern int AccountSipConfig_ipv6Use_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountSipConfig_serverAffinity_set___")]
+  public static extern void AccountSipConfig_serverAffinity_set(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountSipConfig_serverAffinity_get___")]
+  public static extern int AccountSipConfig_serverAffinity_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountSipConfig_useSharedAuth_set___")]
   public static extern void AccountSipConfig_useSharedAuth_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
 
@@ -5574,6 +5601,18 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountCallConfig_siprecUse_get___")]
   public static extern int AccountCallConfig_siprecUse_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountCallConfig_siprecRequireLabel_set___")]
+  public static extern void AccountCallConfig_siprecRequireLabel_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountCallConfig_siprecRequireLabel_get___")]
+  public static extern bool AccountCallConfig_siprecRequireLabel_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountCallConfig_siprecRequireMetadata_set___")]
+  public static extern void AccountCallConfig_siprecRequireMetadata_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountCallConfig_siprecRequireMetadata_get___")]
+  public static extern bool AccountCallConfig_siprecRequireMetadata_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountCallConfig_timerMinSESec_set___")]
   public static extern void AccountCallConfig_timerMinSESec_set(global::System.Runtime.InteropServices.HandleRef jarg1, uint jarg2);
 
@@ -5585,6 +5624,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountCallConfig_timerSessExpiresSec_get___")]
   public static extern uint AccountCallConfig_timerSessExpiresSec_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountCallConfig_mediaAppManaged_set___")]
+  public static extern void AccountCallConfig_mediaAppManaged_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountCallConfig_mediaAppManaged_get___")]
+  public static extern bool AccountCallConfig_mediaAppManaged_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_AccountCallConfig___")]
   public static extern global::System.IntPtr new_AccountCallConfig();
@@ -5789,6 +5834,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountNatConfig_turnPassword_get___")]
   public static extern string AccountNatConfig_turnPassword_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountNatConfig_turnTlsConfig_set___")]
+  public static extern void AccountNatConfig_turnTlsConfig_set(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountNatConfig_turnTlsConfig_get___")]
+  public static extern global::System.IntPtr AccountNatConfig_turnTlsConfig_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountNatConfig_contactRewriteUse_set___")]
   public static extern void AccountNatConfig_contactRewriteUse_set(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
@@ -6035,6 +6086,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountMediaConfig_rtcpMuxEnabled_get___")]
   public static extern bool AccountMediaConfig_rtcpMuxEnabled_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountMediaConfig_preserveConfSlot_set___")]
+  public static extern void AccountMediaConfig_preserveConfSlot_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountMediaConfig_preserveConfSlot_get___")]
+  public static extern bool AccountMediaConfig_preserveConfSlot_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_AccountMediaConfig_rtcpFbConfig_set___")]
   public static extern void AccountMediaConfig_rtcpFbConfig_set(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
@@ -6818,6 +6875,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Account_setTransport___")]
   public static extern void Account_setTransport(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Account_refreshTransport___")]
+  public static extern void Account_refreshTransport(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Account_setAffinityAddr___")]
+  public static extern void Account_setAffinityAddr(global::System.Runtime.InteropServices.HandleRef jarg1, string jarg2);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Account_presNotify___")]
   public static extern void Account_presNotify(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
@@ -7665,6 +7728,24 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_delete_OnCallTsxStateParam___")]
   public static extern void delete_OnCallTsxStateParam(global::System.Runtime.InteropServices.HandleRef jarg1);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallTsxTerminateSessionParam_e_set___")]
+  public static extern void OnCallTsxTerminateSessionParam_e_set(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallTsxTerminateSessionParam_e_get___")]
+  public static extern global::System.IntPtr OnCallTsxTerminateSessionParam_e_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallTsxTerminateSessionParam_suppressTermination_set___")]
+  public static extern void OnCallTsxTerminateSessionParam_suppressTermination_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallTsxTerminateSessionParam_suppressTermination_get___")]
+  public static extern bool OnCallTsxTerminateSessionParam_suppressTermination_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_OnCallTsxTerminateSessionParam___")]
+  public static extern global::System.IntPtr new_OnCallTsxTerminateSessionParam();
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_delete_OnCallTsxTerminateSessionParam___")]
+  public static extern void delete_OnCallTsxTerminateSessionParam(global::System.Runtime.InteropServices.HandleRef jarg1);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_OnCallMediaStateParam___")]
   public static extern global::System.IntPtr new_OnCallMediaStateParam();
 
@@ -7688,6 +7769,30 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_delete_OnCallSdpCreatedParam___")]
   public static extern void delete_OnCallSdpCreatedParam(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallSendAckParam_rdata_set___")]
+  public static extern void OnCallSendAckParam_rdata_set(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallSendAckParam_rdata_get___")]
+  public static extern global::System.IntPtr OnCallSendAckParam_rdata_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallSendAckParam_suppressSendAck_set___")]
+  public static extern void OnCallSendAckParam_suppressSendAck_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallSendAckParam_suppressSendAck_get___")]
+  public static extern bool OnCallSendAckParam_suppressSendAck_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallSendAckParam_cseq_set___")]
+  public static extern void OnCallSendAckParam_cseq_set(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallSendAckParam_cseq_get___")]
+  public static extern int OnCallSendAckParam_cseq_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_OnCallSendAckParam___")]
+  public static extern global::System.IntPtr new_OnCallSendAckParam();
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_delete_OnCallSendAckParam___")]
+  public static extern void delete_OnCallSendAckParam(global::System.Runtime.InteropServices.HandleRef jarg1);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnStreamPreCreateParam_streamIdx_set___")]
   public static extern void OnStreamPreCreateParam_streamIdx_set(global::System.Runtime.InteropServices.HandleRef jarg1, uint jarg2);
@@ -7773,6 +7878,12 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnDtmfDigitParam_duration_get___")]
   public static extern uint OnDtmfDigitParam_duration_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnDtmfDigitParam_medIdx_set___")]
+  public static extern void OnDtmfDigitParam_medIdx_set(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnDtmfDigitParam_medIdx_get___")]
+  public static extern int OnDtmfDigitParam_medIdx_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_OnDtmfDigitParam___")]
   public static extern global::System.IntPtr new_OnDtmfDigitParam();
 
@@ -7809,6 +7920,12 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnDtmfEventParam_flags_get___")]
   public static extern uint OnDtmfEventParam_flags_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnDtmfEventParam_medIdx_set___")]
+  public static extern void OnDtmfEventParam_medIdx_set(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnDtmfEventParam_medIdx_get___")]
+  public static extern int OnDtmfEventParam_medIdx_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_OnDtmfEventParam___")]
   public static extern global::System.IntPtr new_OnDtmfEventParam();
 
@@ -7832,6 +7949,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallRxTextParam_text_get___")]
   public static extern string OnCallRxTextParam_text_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallRxTextParam_medIdx_set___")]
+  public static extern void OnCallRxTextParam_medIdx_set(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallRxTextParam_medIdx_get___")]
+  public static extern int OnCallRxTextParam_medIdx_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_OnCallRxTextParam___")]
   public static extern global::System.IntPtr new_OnCallRxTextParam();
@@ -7958,6 +8081,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallRxOfferParam_offer_get___")]
   public static extern global::System.IntPtr OnCallRxOfferParam_offer_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallRxOfferParam_answer_set___")]
+  public static extern void OnCallRxOfferParam_answer_set(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallRxOfferParam_answer_get___")]
+  public static extern global::System.IntPtr OnCallRxOfferParam_answer_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_OnCallRxOfferParam_statusCode_set___")]
   public static extern void OnCallRxOfferParam_statusCode_set(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
@@ -8328,6 +8457,12 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_hangup___")]
   public static extern void Call_hangup(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_sendAck__SWIG_0___")]
+  public static extern void Call_sendAck__SWIG_0(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2, global::System.Runtime.InteropServices.HandleRef jarg3);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_sendAck__SWIG_1___")]
+  public static extern void Call_sendAck__SWIG_1(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_setHold___")]
   public static extern void Call_setHold(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
 
@@ -8409,6 +8544,12 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_onCallTsxStateSwigExplicitCall___")]
   public static extern void Call_onCallTsxStateSwigExplicitCall(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_onCallTsxTerminateSession___")]
+  public static extern void Call_onCallTsxTerminateSession(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_onCallTsxTerminateSessionSwigExplicitCall___")]
+  public static extern void Call_onCallTsxTerminateSessionSwigExplicitCall(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_onCallMediaState___")]
   public static extern void Call_onCallMediaState(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
 
@@ -8420,6 +8561,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_onCallSdpCreatedSwigExplicitCall___")]
   public static extern void Call_onCallSdpCreatedSwigExplicitCall(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_onCallSendAck___")]
+  public static extern void Call_onCallSendAck(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_onCallSendAckSwigExplicitCall___")]
+  public static extern void Call_onCallSendAckSwigExplicitCall(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_onStreamPreCreate___")]
   public static extern void Call_onStreamPreCreate(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
@@ -8548,7 +8695,7 @@ class pjsua2PINVOKE {
   public static extern void Call_onCreateMediaTransportSrtpSwigExplicitCall(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Call_director_connect___")]
-  public static extern void Call_director_connect(global::System.Runtime.InteropServices.HandleRef jarg1, Call.SwigDelegateCall_0 delegate0, Call.SwigDelegateCall_1 delegate1, Call.SwigDelegateCall_2 delegate2, Call.SwigDelegateCall_3 delegate3, Call.SwigDelegateCall_4 delegate4, Call.SwigDelegateCall_5 delegate5, Call.SwigDelegateCall_6 delegate6, Call.SwigDelegateCall_7 delegate7, Call.SwigDelegateCall_8 delegate8, Call.SwigDelegateCall_9 delegate9, Call.SwigDelegateCall_10 delegate10, Call.SwigDelegateCall_11 delegate11, Call.SwigDelegateCall_12 delegate12, Call.SwigDelegateCall_13 delegate13, Call.SwigDelegateCall_14 delegate14, Call.SwigDelegateCall_15 delegate15, Call.SwigDelegateCall_16 delegate16, Call.SwigDelegateCall_17 delegate17, Call.SwigDelegateCall_18 delegate18, Call.SwigDelegateCall_19 delegate19, Call.SwigDelegateCall_20 delegate20, Call.SwigDelegateCall_21 delegate21, Call.SwigDelegateCall_22 delegate22, Call.SwigDelegateCall_23 delegate23, Call.SwigDelegateCall_24 delegate24);
+  public static extern void Call_director_connect(global::System.Runtime.InteropServices.HandleRef jarg1, Call.SwigDelegateCall_0 delegate0, Call.SwigDelegateCall_1 delegate1, Call.SwigDelegateCall_2 delegate2, Call.SwigDelegateCall_3 delegate3, Call.SwigDelegateCall_4 delegate4, Call.SwigDelegateCall_5 delegate5, Call.SwigDelegateCall_6 delegate6, Call.SwigDelegateCall_7 delegate7, Call.SwigDelegateCall_8 delegate8, Call.SwigDelegateCall_9 delegate9, Call.SwigDelegateCall_10 delegate10, Call.SwigDelegateCall_11 delegate11, Call.SwigDelegateCall_12 delegate12, Call.SwigDelegateCall_13 delegate13, Call.SwigDelegateCall_14 delegate14, Call.SwigDelegateCall_15 delegate15, Call.SwigDelegateCall_16 delegate16, Call.SwigDelegateCall_17 delegate17, Call.SwigDelegateCall_18 delegate18, Call.SwigDelegateCall_19 delegate19, Call.SwigDelegateCall_20 delegate20, Call.SwigDelegateCall_21 delegate21, Call.SwigDelegateCall_22 delegate22, Call.SwigDelegateCall_23 delegate23, Call.SwigDelegateCall_24 delegate24, Call.SwigDelegateCall_25 delegate25, Call.SwigDelegateCall_26 delegate26);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_JsonDocument___")]
   public static extern global::System.IntPtr new_JsonDocument();
@@ -9495,6 +9642,36 @@ class pjsua2PINVOKE {
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_noRefersub_get___")]
   public static extern bool UaConfig_noRefersub_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_accServerAffinityDefault_set___")]
+  public static extern void UaConfig_accServerAffinityDefault_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_accServerAffinityDefault_get___")]
+  public static extern bool UaConfig_accServerAffinityDefault_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_serverFailover_set___")]
+  public static extern void UaConfig_serverFailover_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_serverFailover_get___")]
+  public static extern bool UaConfig_serverFailover_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_resolverFallback_set___")]
+  public static extern void UaConfig_resolverFallback_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_resolverFallback_get___")]
+  public static extern bool UaConfig_resolverFallback_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_enableCallSendAckCallback_set___")]
+  public static extern void UaConfig_enableCallSendAckCallback_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_enableCallSendAckCallback_get___")]
+  public static extern bool UaConfig_enableCallSendAckCallback_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_notifyOfferlessReinvite_set___")]
+  public static extern void UaConfig_notifyOfferlessReinvite_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_UaConfig_notifyOfferlessReinvite_get___")]
+  public static extern bool UaConfig_notifyOfferlessReinvite_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_new_UaConfig___")]
   public static extern global::System.IntPtr new_UaConfig();
 
@@ -9644,6 +9821,12 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_MediaConfig_confThreads_get___")]
   public static extern uint MediaConfig_confThreads_get(global::System.Runtime.InteropServices.HandleRef jarg1);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_MediaConfig_confThreadPrio_set___")]
+  public static extern void MediaConfig_confThreadPrio_set(global::System.Runtime.InteropServices.HandleRef jarg1, int jarg2);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_MediaConfig_confThreadPrio_get___")]
+  public static extern int MediaConfig_confThreadPrio_get(global::System.Runtime.InteropServices.HandleRef jarg1);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_MediaConfig_hasIoqueue_set___")]
   public static extern void MediaConfig_hasIoqueue_set(global::System.Runtime.InteropServices.HandleRef jarg1, bool jarg2);
@@ -9878,6 +10061,9 @@ class pjsua2PINVOKE {
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Endpoint_natUpdateStunServers___")]
   public static extern void Endpoint_natUpdateStunServers(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2, bool jarg3);
+
+  [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Endpoint_updateNameservers___")]
+  public static extern void Endpoint_updateNameservers(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2);
 
   [global::System.Runtime.InteropServices.DllImport("__Internal", EntryPoint="CSharp_libpjsua2fmaui_Endpoint_natCheckStunServers___")]
   public static extern void Endpoint_natCheckStunServers(global::System.Runtime.InteropServices.HandleRef jarg1, global::System.Runtime.InteropServices.HandleRef jarg2, bool jarg3, System.IntPtr jarg4);

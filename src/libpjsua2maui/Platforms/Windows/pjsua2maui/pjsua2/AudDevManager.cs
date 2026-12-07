@@ -120,9 +120,18 @@ public class AudDevManager : global::System.IDisposable {
 
   /// Set pjsua to use null sound device. The null sound device only provides
   /// the timing needed by the conference bridge, and will not interract with
-  /// any hardware.
+  /// any hardware. For configurable behavior, use setNullDev2().
   public void setNullDev() {
     pjsua2PINVOKE.AudDevManager_setNullDev(swigCPtr);
+    if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+  }
+
+  /// Set pjsua to use null sound device with transition behavior control.
+  /// <param name="avoidClockGap">      If true, transition will prioritize clock
+  ///                               continuity (may overlap briefly). If false,
+  ///                               use legacy close-then-open behavior.</param>
+  public void setNullDev2(bool avoidClockGap) {
+    pjsua2PINVOKE.AudDevManager_setNullDev2(swigCPtr, avoidClockGap);
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 

@@ -94,9 +94,15 @@ public class AuthChallenge : global::System.IDisposable {
 
   /// Respond to the authentication challenge by building and sending
   /// an authenticated request. Uses credentials currently configured
-  /// on the auth session.
-  /// <returns>PJ_SUCCESS on success, or PJ_EINVALIDOP if already
-  ///                      consumed by a prior respond()/abandon()/defer() call.</returns>
+  /// on the auth session. A deferred REGISTER is not sent, and
+  /// PJ_ECANCELLED is returned, if the account has sent or started
+  /// another REGISTER since the challenge, or has dropped its
+  /// registration and the deferred REGISTER is not an unregistration.
+  /// The challenge is consumed whatever the result.
+  /// <returns>PJ_SUCCESS on success, PJ_EINVALIDOP if already
+  ///                      consumed by a prior respond()/abandon()/defer() call
+  ///                      or if the account has been deleted, or the error of
+  ///                      building or sending the request.</returns>
   public int respond() {
     int ret = pjsua2PINVOKE.AuthChallenge_respond__SWIG_0(swigCPtr);
     return ret;
@@ -107,7 +113,8 @@ public class AuthChallenge : global::System.IDisposable {
   /// Note that this permanently replaces the account's credentials,
   /// affecting all subsequent authentication for the account.
   /// <param name="creds">     Credentials to set on the auth session.</param> 
-  /// <returns>PJ_SUCCESS on success.</returns>
+  /// <returns>Same as respond(), or the error of setting the
+  ///                      credentials.</returns>
   public int respond(AuthCredInfoVector creds) {
     int ret = pjsua2PINVOKE.AuthChallenge_respond__SWIG_1(swigCPtr, AuthCredInfoVector.getCPtr(creds));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
@@ -115,7 +122,9 @@ public class AuthChallenge : global::System.IDisposable {
   }
 
   /// Abandon the authentication challenge. The pending request will
-  /// not be resent.
+  /// not be resent. Abandoning a deferred REGISTER that the account has
+  /// superseded doesn't report a registration failure: the newer
+  /// REGISTER reports the result.
   /// <returns>PJ_SUCCESS on success, or PJ_EINVALIDOP if already
   ///                      consumed by a prior respond()/abandon()/defer() call.</returns>
   public int abandon() {

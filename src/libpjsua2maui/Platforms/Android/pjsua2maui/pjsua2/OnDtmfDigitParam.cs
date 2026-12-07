@@ -95,6 +95,18 @@ public class OnDtmfDigitParam : global::System.IDisposable {
     } 
   }
 
+  /// The media index of the audio stream that received the DTMF, or -1
+  /// if the DTMF was not received via a media stream (e.g. SIP INFO).
+  public int medIdx {
+    set {
+      pjsua2PINVOKE.OnDtmfDigitParam_medIdx_set(swigCPtr, value);
+    } 
+    get {
+      int ret = pjsua2PINVOKE.OnDtmfDigitParam_medIdx_get(swigCPtr);
+      return ret;
+    } 
+  }
+
   public OnDtmfDigitParam() : this(pjsua2PINVOKE.new_OnDtmfDigitParam(), true) {
   }
 

@@ -153,7 +153,10 @@ public class Account : global::System.IDisposable {
   }
 
   /// Get PJSUA-LIB account ID or index associated with this account.
-  /// <returns>Integer greater than or equal to zero.</returns>
+  /// <returns>Integer greater than or equal to zero, or
+  ///                              PJSUA_INVALID_ID if the account has not been
+  ///                              created or has been shut down (except while
+  ///                              the library is being destroyed).</returns>
   public int getId() {
     int ret = pjsua2PINVOKE.Account_getId(swigCPtr);
     return ret;
@@ -196,6 +199,10 @@ public class Account : global::System.IDisposable {
   /// Update registration or perform unregistration. Application normally
   /// only needs to call this function if it wants to manually update the
   /// registration or to unregister from the server.
+  /// After an unregistration, the library doesn't register the account
+  /// again by itself, e.g: on IP change or with an auto retry, until the
+  /// application renews the registration or modifies the account so that
+  /// it registers.
   /// <param name="renew">             If False, this will start unregistration
   ///                              process.</param>
   public void setRegistration(bool renew) {
@@ -225,6 +232,35 @@ public class Account : global::System.IDisposable {
   /// <param name="tp_id">             The transport ID.</param>
   public void setTransport(int tp_id) {
     pjsua2PINVOKE.Account_setTransport(swigCPtr, tp_id);
+    if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+  }
+
+  /// Discard the account's cached server-affinity state (address +
+  /// transport reference). The next REGISTER refresh re-pins. Existing
+  /// dialogs/calls keep their own transport refs and are unaffected.
+  /// No-op if server affinity is disabled for the account.
+  /// See AccountSipConfig::serverAffinity and
+  /// https://github.com/pjsip/pjproject/issues/4964.
+  public void refreshTransport() {
+    pjsua2PINVOKE.Account_refreshTransport(swigCPtr);
+    if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+  }
+
+  /// Pin the account's server affinity to a specific remote address.
+  /// Useful for accounts that don't register, or to override the
+  /// address REGISTER would otherwise pick. The transport is
+  /// materialized eagerly using the account's tp_type and the next-hop
+  /// URI hostname for SNI / cert validation on TLS. On failure the
+  /// existing pin (if any) is preserved.
+  /// <param name="addr">      The remote address (IPv4 or IPv6 with port) to
+  ///                      pin to.</param> 
+  /// <exception cref="Error">    PJ_EINVALIDOP if affinity is disabled or
+  ///                      AccountSipConfig::transportId is set; otherwise
+  ///                      the underlying transport-acquisition error.</exception> 
+  /// See AccountSipConfig::serverAffinity and
+  /// https://github.com/pjsip/pjproject/issues/4964.
+  public void setAffinityAddr(string addr) {
+    pjsua2PINVOKE.Account_setAffinityAddr(swigCPtr, addr);
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -275,7 +311,8 @@ public class Account : global::System.IDisposable {
 
   /// Notify application when registration status has changed.
   /// Application may then query the account info to get the
-  /// registration details.
+  /// registration details. The result of a REGISTER is not reported once
+  /// the account has sent a newer one, which reports its own.
   /// <param name="prm">           Callback parameter.</param>
   public virtual void onRegState(OnRegStateParam prm) {
     if (SwigDerivedClassHasMethod("onRegState", swigMethodTypes2)) pjsua2PINVOKE.Account_onRegStateSwigExplicitAccount(swigCPtr, OnRegStateParam.getCPtr(prm)); else pjsua2PINVOKE.Account_onRegState(swigCPtr, OnRegStateParam.getCPtr(prm));

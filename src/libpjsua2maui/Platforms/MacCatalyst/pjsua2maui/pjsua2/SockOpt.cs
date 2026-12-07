@@ -88,6 +88,11 @@ public class SockOpt : global::System.IDisposable {
   public SockOpt(int level, int optName, int optVal) : this(pjsua2PINVOKE.new_SockOpt__SWIG_1(level, optName, optVal), true) {
   }
 
+  ///  Copy constructor.
+  public SockOpt(SockOpt that) : this(pjsua2PINVOKE.new_SockOpt__SWIG_2(SockOpt.getCPtr(that)), true) {
+    if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+  }
+
   /// Set option value of type integer.
   /// <param name="opt_val">           Option value.</param>
   public void setOptValInt(int opt_val) {

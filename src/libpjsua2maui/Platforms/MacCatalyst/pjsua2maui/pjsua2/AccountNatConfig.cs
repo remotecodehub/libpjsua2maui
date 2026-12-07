@@ -272,7 +272,7 @@ public class AccountNatConfig : PersistentObject {
   }
 
   /// Specify the connection type to be used to the TURN server. Valid
-  /// values are PJ_TURN_TP_UDP or PJ_TURN_TP_TCP.
+  /// values are PJ_TURN_TP_UDP, PJ_TURN_TP_TCP, or PJ_TURN_TP_TLS.
   /// Default: PJ_TURN_TP_UDP
   public pj_turn_tp_type turnConnType {
     set {
@@ -322,6 +322,25 @@ public class AccountNatConfig : PersistentObject {
     } 
   }
 
+  /// Specify the TLS settings for the connection to the TURN server, only
+  /// used when *turnConnType* is PJ_TURN_TP_TLS. See TlsConfig for the
+  /// fields that are ignored here. To verify the TURN server certificate,
+  /// enable TlsConfig::verifyServer and specify the trusted CA
+  /// certificates, e.g: via TlsConfig::CaListFile.
+  /// The default values are the TURN TLS defaults, e.g: the TLS
+  /// negotiation timeout, so modify this field in place rather than
+  /// assigning a new TlsConfig instance, which has the SIP TLS defaults.
+  public TlsConfig turnTlsConfig {
+    set {
+      pjsua2PINVOKE.AccountNatConfig_turnTlsConfig_set(swigCPtr, TlsConfig.getCPtr(value));
+    } 
+    get {
+      global::System.IntPtr cPtr = pjsua2PINVOKE.AccountNatConfig_turnTlsConfig_get(swigCPtr);
+      TlsConfig ret = (cPtr == global::System.IntPtr.Zero) ? null : new TlsConfig(cPtr, false);
+      return ret;
+    } 
+  }
+
   /// This option is used to update the transport address and the Contact
   /// header of REGISTER request. When this option is  enabled, the library
   /// will keep track of the public IP address from the response of REGISTER
@@ -365,8 +384,10 @@ public class AccountNatConfig : PersistentObject {
 
   /// Specify if source TCP port should be used as the initial Contact
   /// address if TCP/TLS transport is used. Note that this feature will
-  /// be automatically turned off when nameserver is configured because
-  /// it may yield different destination address due to DNS SRV resolution.
+  /// be automatically turned off when nameservers are configured
+  /// (UaConfig::nameserver) or when the application sets a DNS resolver
+  /// or an external resolver on the SIP endpoint, because they may yield
+  /// a different destination address due to DNS SRV resolution.
   /// Also some platforms are unable to report the local address of the
   /// TCP socket when it is still connecting. In these cases, this
   /// feature will also be turned off.
@@ -437,6 +458,12 @@ public class AccountNatConfig : PersistentObject {
   /// the hostname of this agent. If application specifies this parameter, the
   /// value will look like "&lt;urn:uuid:00000000-0000-1000-8000-AABBCCDDEEFF&gt;"
   /// without the double-quotes.
+  /// An instance ID set here is sent in every REGISTER, also without SIP
+  /// outbound. Registrars such as Kamailio and Flexisip then treat contacts
+  /// with the same instance ID as one device and replace the older binding,
+  /// so the ID must be unique to the device and persistent (RFC 5626
+  /// section 4.1). The generated one is sent only with outbound: it is the
+  /// same for all instances on one host, and on iOS ("localhost").
   /// Default: empty
   public string sipOutboundInstanceId {
     set {

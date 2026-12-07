@@ -98,6 +98,10 @@ public class UaConfig : PersistentObject {
   /// Array of nameservers to be used by the SIP resolver subsystem.
   /// The order of the name server specifies the priority (first name
   /// server will be used first, unless it is not reachable).
+  /// Each entry is an IP address or a hostname with an optional port,
+  /// e.g: "8.8.8.8", "10.0.0.1:5353", or "[2001:db8::1]:5353". Invalid
+  /// entries are ignored if at least one entry is valid. The nameservers
+  /// can be changed later with Endpoint::updateNameservers().
   public StringVector nameserver {
     set {
       pjsua2PINVOKE.UaConfig_nameserver_set(swigCPtr, StringVector.getCPtr(value));
@@ -271,6 +275,82 @@ public class UaConfig : PersistentObject {
     } 
     get {
       bool ret = pjsua2PINVOKE.UaConfig_noRefersub_get(swigCPtr);
+      return ret;
+    } 
+  }
+
+  /// Default value for AccountConfig::serverAffinity. New accounts with
+  /// server_affinity set to PJSUA_SERVER_AFFINITY_UNSPECIFIED inherit
+  /// this value.
+  /// Default: PJSUA_ACC_SERVER_AFFINITY_DEFAULT
+  public bool accServerAffinityDefault {
+    set {
+      pjsua2PINVOKE.UaConfig_accServerAffinityDefault_set(swigCPtr, value);
+    } 
+    get {
+      bool ret = pjsua2PINVOKE.UaConfig_accServerAffinityDefault_get(swigCPtr);
+      return ret;
+    } 
+  }
+
+  /// Send a request again to the next server when the server answers 503
+  /// or doesn't answer, such as the next DNS SRV target of the registrar,
+  /// and remember the servers that failed. See also
+  /// pjsua_config.server_failover.
+  /// Default: PJSIP_SERVER_FAILOVER (disabled)
+  public bool serverFailover {
+    set {
+      pjsua2PINVOKE.UaConfig_serverFailover_set(swigCPtr, value);
+    } 
+    get {
+      bool ret = pjsua2PINVOKE.UaConfig_serverFailover_get(swigCPtr);
+      return ret;
+    } 
+  }
+
+  /// Resolve with the system resolver while no nameserver answers. See
+  /// also pjsua_config.resolver_fallback. Note that libDestroy() turns
+  /// it off first, so that unregistering starts no lookup, and then waits
+  /// for the lookups already running, up to the timeout of the system
+  /// resolver: on a mobile device, call it off the main thread.
+  /// Default: PJ_DNS_RESOLVER_SYS_FALLBACK (disabled)
+  public bool resolverFallback {
+    set {
+      pjsua2PINVOKE.UaConfig_resolverFallback_set(swigCPtr, value);
+    } 
+    get {
+      bool ret = pjsua2PINVOKE.UaConfig_resolverFallback_get(swigCPtr);
+      return ret;
+    } 
+  }
+
+  /// Enable Call::onCallSendAck() for application-controlled ACK handling.
+  /// Set this before Endpoint::libInit(). When disabled, PJSIP sends ACK
+  /// automatically without invoking the callback.
+  /// Default: false
+  public bool enableCallSendAckCallback {
+    set {
+      pjsua2PINVOKE.UaConfig_enableCallSendAckCallback_set(swigCPtr, value);
+    } 
+    get {
+      bool ret = pjsua2PINVOKE.UaConfig_enableCallSendAckCallback_get(swigCPtr);
+      return ret;
+    } 
+  }
+
+  /// Invoke Call::onCallRxReinvite() for re-INVITEs without SDP on
+  /// ordinary calls. The callback receives an empty offer and may accept,
+  /// reject, or asynchronously answer the request.
+  /// Application-managed calls receive this notification regardless of
+  /// this setting. When disabled, ordinary calls handle offerless
+  /// re-INVITEs automatically without invoking the callback.
+  /// Default: false
+  public bool notifyOfferlessReinvite {
+    set {
+      pjsua2PINVOKE.UaConfig_notifyOfferlessReinvite_set(swigCPtr, value);
+    } 
+    get {
+      bool ret = pjsua2PINVOKE.UaConfig_notifyOfferlessReinvite_get(swigCPtr);
       return ret;
     } 
   }

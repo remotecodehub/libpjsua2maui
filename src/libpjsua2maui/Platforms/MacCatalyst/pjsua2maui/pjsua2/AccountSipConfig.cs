@@ -189,6 +189,23 @@ public class AccountSipConfig : PersistentObject {
     } 
   }
 
+  /// Server affinity. When enabled, the account pins the resolved
+  /// next-hop server (address + transport) and reuses it across
+  /// subsequent same-account requests. See
+  /// https://github.com/pjsip/pjproject/issues/4964 for the design
+  /// (motivation, trust model, lifecycle).
+  /// Default: PJSUA_SERVER_AFFINITY_UNSPECIFIED (inherit from
+  /// UaConfig::accServerAffinityDefault).
+  public pjsua_server_affinity_mode serverAffinity {
+    set {
+      pjsua2PINVOKE.AccountSipConfig_serverAffinity_set(swigCPtr, (int)value);
+    } 
+    get {
+      pjsua_server_affinity_mode ret = (pjsua_server_affinity_mode)pjsua2PINVOKE.AccountSipConfig_serverAffinity_get(swigCPtr);
+      return ret;
+    } 
+  }
+
   /// Use a shared authorization session within this account.
   /// This will use the accounts credentials on outgoing requests,
   /// so that less 401/407 Responses will be returned.

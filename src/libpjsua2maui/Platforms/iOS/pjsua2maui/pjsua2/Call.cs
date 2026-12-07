@@ -113,7 +113,10 @@ public class Call : global::System.IDisposable {
   /// safe in multithreaded environment.
   /// Get media for the specified media index.
   /// <param name="med_idx">       Media index.</param> 
-  /// <returns>The media or NULL if invalid or inactive.</returns>
+  /// <returns>The media or NULL if invalid or inactive. It is
+  ///                          no longer valid after the media is updated,
+  ///                          the call is disconnected, or the Call object
+  ///                          is deleted.</returns>
   public Media getMedia(uint med_idx) {
     global::System.IntPtr cPtr = pjsua2PINVOKE.Call_getMedia(swigCPtr, med_idx);
     Media ret = (cPtr == global::System.IntPtr.Zero) ? null : new Media(cPtr, false);
@@ -224,13 +227,20 @@ public class Call : global::System.IDisposable {
   /// Depending on the status code specified as parameter, this function may
   /// send provisional response, establish the call, or terminate the call.
   /// Notes about call setting:
-  ///  - if call setting is changed in the subsequent call to this function,
-  ///    only the first call setting supplied will applied. So normally
-  ///    application will not supply call setting before getting confirmation
-  ///    from the user.
+  ///  - only the first call setting supplied with a 1xx or 2xx response is
+  ///    applied; a call setting supplied in a later call to this function
+  ///    is ignored. So normally the application should not supply a call
+  ///    setting before getting confirmation from the user, since a call
+  ///    setting sent with a 180 cannot be changed when the call is then
+  ///    accepted with a 200.
+  ///  - a call setting is supplied whenever prm.opt is not empty, e.g. with
+  ///    CallOpParam(true). To answer with 180 without supplying one, use a
+  ///    default-constructed CallOpParam.
   ///  - if no call setting is supplied when SDP has to be sent, i.e: answer
   ///    with status code 183 or 2xx, the default call setting will be used,
-  ///    check CallSetting for its default values.
+  ///    check CallSetting for its default values. If the incoming INVITE
+  ///    has no SDP offer, the default call setting then becomes the applied
+  ///    one, and a call setting supplied later is ignored.
   public void answer(CallOpParam prm) {
     pjsua2PINVOKE.Call_answer(swigCPtr, CallOpParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
@@ -244,6 +254,43 @@ public class Call : global::System.IDisposable {
   /// state.
   public void hangup(CallOpParam prm) {
     pjsua2PINVOKE.Call_hangup(swigCPtr, CallOpParam.getCPtr(prm));
+    if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+  }
+
+  /// Create and send an ACK request for the 2xx response, optionally with
+  /// an SDP answer *sdp* attached to it. Application would normally call
+  /// this from within onCallSendAck(), to manually take over the ACK
+  /// transmission, e.g. to attach an SDP answer to the ACK for a late
+  /// SDP offer received in the 2xx response.
+  /// When called synchronously from onCallSendAck(), this method may only
+  /// be used on the Call whose ACK triggered the callback; another Call
+  /// fails with PJ_EINVALIDOP.
+  /// <param name="cseq">      CSeq of the 2xx response that triggered the need to
+  ///                      send an ACK request; normally this is the CSeq of
+  ///                      the *rdata* received in the onCallSendAck()
+  ///                      callback.</param> 
+  /// <param name="sdp">       Optional SDP answer to be attached to the ACK
+  ///                      request. If its wholeSdp is empty, no SDP body
+  ///                      will be attached.</param>
+  public void sendAck(int cseq, SdpSession sdp) {
+    pjsua2PINVOKE.Call_sendAck__SWIG_0(swigCPtr, cseq, SdpSession.getCPtr(sdp));
+    if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+  }
+
+  /// Create and send an ACK request for the 2xx response, optionally with
+  /// an SDP answer *sdp* attached to it. Application would normally call
+  /// this from within onCallSendAck(), to manually take over the ACK
+  /// transmission, e.g. to attach an SDP answer to the ACK for a late
+  /// SDP offer received in the 2xx response.
+  /// When called synchronously from onCallSendAck(), this method may only
+  /// be used on the Call whose ACK triggered the callback; another Call
+  /// fails with PJ_EINVALIDOP.
+  /// <param name="cseq">      CSeq of the 2xx response that triggered the need to
+  ///                      send an ACK request; normally this is the CSeq of
+  ///                      the *rdata* received in the onCallSendAck()
+  ///                      callback.</param>
+  public void sendAck(int cseq) {
+    pjsua2PINVOKE.Call_sendAck__SWIG_1(swigCPtr, cseq);
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -495,6 +542,34 @@ public class Call : global::System.IDisposable {
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
+  /// Notification when an in-dialog UAC transaction within the call is
+  /// about to cause the call to be terminated due to RFC 3261 #12.2.1.2
+  /// failures: 408 Request Timeout, transaction timeout, or 481
+  /// Call/Transaction Does Not Exist response.
+  /// Application can inspect prm.e (e.g. e.body.tsxState.tsx.method and
+  /// tsx.statusCode) to determine the failed request, and set
+  /// prm.suppressTermination to true to keep the call alive instead of
+  /// letting the library terminate it. This is useful for application
+  /// level requests such as INFO/MESSAGE where the failure should not
+  /// teardown the call (see RFC 5057 #5.2 and e.g. ETSI EN 16072 eCall).
+  /// When suppressed, the library still cancels any pending SDP offer
+  /// that the failed re-INVITE or UPDATE carried, so the call remains
+  /// usable for subsequent renegotiation.
+  /// Interaction with pjsip_cfg()-&gt;endpt.keep_inv_after_tsx_timeout:
+  /// when that global flag is set, the 408/timeout branch is short-
+  /// circuited before this callback is reached, so it is not invoked
+  /// for 408. It is still invoked for 481.
+  /// Threading: invoked synchronously while the dialog group lock is
+  /// held. Do not call any Call or Endpoint API from this callback
+  /// that would acquire a higher-order lock; defer such work via a
+  /// timer or by posting to your own queue.
+  /// Default implementation does nothing (call is terminated as before).
+  /// <param name="prm">       Callback parameter.</param>
+  public virtual void onCallTsxTerminateSession(OnCallTsxTerminateSessionParam prm) {
+    if (SwigDerivedClassHasMethod("onCallTsxTerminateSession", swigMethodTypes2)) pjsua2PINVOKE.Call_onCallTsxTerminateSessionSwigExplicitCall(swigCPtr, OnCallTsxTerminateSessionParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallTsxTerminateSession(swigCPtr, OnCallTsxTerminateSessionParam.getCPtr(prm));
+    if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+  }
+
   /// Notify application when media state in the call has changed.
   /// Normal application would need to implement this callback, e.g.
   /// to connect the call's media to sound device. When ICE is used,
@@ -502,7 +577,7 @@ public class Call : global::System.IDisposable {
   /// failure.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallMediaState(OnCallMediaStateParam prm) {
-    if (SwigDerivedClassHasMethod("onCallMediaState", swigMethodTypes2)) pjsua2PINVOKE.Call_onCallMediaStateSwigExplicitCall(swigCPtr, OnCallMediaStateParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallMediaState(swigCPtr, OnCallMediaStateParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallMediaState", swigMethodTypes3)) pjsua2PINVOKE.Call_onCallMediaStateSwigExplicitCall(swigCPtr, OnCallMediaStateParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallMediaState(swigCPtr, OnCallMediaStateParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -513,7 +588,21 @@ public class Call : global::System.IDisposable {
   /// basis codecs priority or to add custom/proprietary SDP attributes.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallSdpCreated(OnCallSdpCreatedParam prm) {
-    if (SwigDerivedClassHasMethod("onCallSdpCreated", swigMethodTypes3)) pjsua2PINVOKE.Call_onCallSdpCreatedSwigExplicitCall(swigCPtr, OnCallSdpCreatedParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallSdpCreated(swigCPtr, OnCallSdpCreatedParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallSdpCreated", swigMethodTypes4)) pjsua2PINVOKE.Call_onCallSdpCreatedSwigExplicitCall(swigCPtr, OnCallSdpCreatedParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallSdpCreated(swigCPtr, OnCallSdpCreatedParam.getCPtr(prm));
+    if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
+  }
+
+  /// Notify application when the framework needs to send an ACK request
+  /// after it receives an incoming 2xx response for INVITE (e.g. when the
+  /// 2xx response carries a late SDP offer). The default implementation
+  /// does nothing and lets the framework send the ACK. Application can
+  /// set prm.suppressSendAck to true and then the application is responsible
+  /// for sending the ACK.
+  /// This callback is enabled only when
+  /// UaConfig::enableCallSendAckCallback is set before Endpoint::libInit().
+  /// <param name="prm">       Callback parameter.</param>
+  public virtual void onCallSendAck(OnCallSendAckParam prm) {
+    if (SwigDerivedClassHasMethod("onCallSendAck", swigMethodTypes5)) pjsua2PINVOKE.Call_onCallSendAckSwigExplicitCall(swigCPtr, OnCallSendAckParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallSendAck(swigCPtr, OnCallSendAckParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -525,7 +614,7 @@ public class Call : global::System.IDisposable {
   /// rtcpSdesByeDisabled, jbDiscardAlgo (audio), vidCodecParam.encFmt (video).
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onStreamPreCreate(OnStreamPreCreateParam prm) {
-    if (SwigDerivedClassHasMethod("onStreamPreCreate", swigMethodTypes4)) pjsua2PINVOKE.Call_onStreamPreCreateSwigExplicitCall(swigCPtr, OnStreamPreCreateParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onStreamPreCreate(swigCPtr, OnStreamPreCreateParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onStreamPreCreate", swigMethodTypes6)) pjsua2PINVOKE.Call_onStreamPreCreateSwigExplicitCall(swigCPtr, OnStreamPreCreateParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onStreamPreCreate(swigCPtr, OnStreamPreCreateParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -533,9 +622,9 @@ public class Call : global::System.IDisposable {
   /// registered to the conference bridge. Application may return different
   /// audio media port if it has added media processing port to the stream.
   /// This media port then will be added to the conference bridge instead.
-  /// <param name="prm">       Callback parameter.</param>
+  /// <remarks></remarks><param name="prm">       Callback parameter.</param>
   public virtual void onStreamCreated(OnStreamCreatedParam prm) {
-    if (SwigDerivedClassHasMethod("onStreamCreated", swigMethodTypes5)) pjsua2PINVOKE.Call_onStreamCreatedSwigExplicitCall(swigCPtr, OnStreamCreatedParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onStreamCreated(swigCPtr, OnStreamCreatedParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onStreamCreated", swigMethodTypes7)) pjsua2PINVOKE.Call_onStreamCreatedSwigExplicitCall(swigCPtr, OnStreamCreatedParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onStreamCreated(swigCPtr, OnStreamCreatedParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -543,21 +632,21 @@ public class Call : global::System.IDisposable {
   /// the conference bridge and about to be destroyed.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onStreamDestroyed(OnStreamDestroyedParam prm) {
-    if (SwigDerivedClassHasMethod("onStreamDestroyed", swigMethodTypes6)) pjsua2PINVOKE.Call_onStreamDestroyedSwigExplicitCall(swigCPtr, OnStreamDestroyedParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onStreamDestroyed(swigCPtr, OnStreamDestroyedParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onStreamDestroyed", swigMethodTypes8)) pjsua2PINVOKE.Call_onStreamDestroyedSwigExplicitCall(swigCPtr, OnStreamDestroyedParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onStreamDestroyed(swigCPtr, OnStreamDestroyedParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
   /// Notify application upon incoming DTMF digits.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onDtmfDigit(OnDtmfDigitParam prm) {
-    if (SwigDerivedClassHasMethod("onDtmfDigit", swigMethodTypes7)) pjsua2PINVOKE.Call_onDtmfDigitSwigExplicitCall(swigCPtr, OnDtmfDigitParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onDtmfDigit(swigCPtr, OnDtmfDigitParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onDtmfDigit", swigMethodTypes9)) pjsua2PINVOKE.Call_onDtmfDigitSwigExplicitCall(swigCPtr, OnDtmfDigitParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onDtmfDigit(swigCPtr, OnDtmfDigitParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
   /// Notify application upon incoming DTMF events.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onDtmfEvent(OnDtmfEventParam prm) {
-    if (SwigDerivedClassHasMethod("onDtmfEvent", swigMethodTypes8)) pjsua2PINVOKE.Call_onDtmfEventSwigExplicitCall(swigCPtr, OnDtmfEventParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onDtmfEvent(swigCPtr, OnDtmfEventParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onDtmfEvent", swigMethodTypes10)) pjsua2PINVOKE.Call_onDtmfEventSwigExplicitCall(swigCPtr, OnDtmfEventParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onDtmfEvent(swigCPtr, OnDtmfEventParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -565,7 +654,7 @@ public class Call : global::System.IDisposable {
   /// Note that the received text can be empty.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallRxText(OnCallRxTextParam prm) {
-    if (SwigDerivedClassHasMethod("onCallRxText", swigMethodTypes9)) pjsua2PINVOKE.Call_onCallRxTextSwigExplicitCall(swigCPtr, OnCallRxTextParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallRxText(swigCPtr, OnCallRxTextParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallRxText", swigMethodTypes11)) pjsua2PINVOKE.Call_onCallRxTextSwigExplicitCall(swigCPtr, OnCallRxTextParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallRxText(swigCPtr, OnCallRxTextParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -587,7 +676,7 @@ public class Call : global::System.IDisposable {
   /// event of the transferred call after the transfer process is completed.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallTransferRequest(OnCallTransferRequestParam prm) {
-    if (SwigDerivedClassHasMethod("onCallTransferRequest", swigMethodTypes10)) pjsua2PINVOKE.Call_onCallTransferRequestSwigExplicitCall(swigCPtr, OnCallTransferRequestParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallTransferRequest(swigCPtr, OnCallTransferRequestParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallTransferRequest", swigMethodTypes12)) pjsua2PINVOKE.Call_onCallTransferRequestSwigExplicitCall(swigCPtr, OnCallTransferRequestParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallTransferRequest(swigCPtr, OnCallTransferRequestParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -597,7 +686,7 @@ public class Call : global::System.IDisposable {
   /// terminate existing call.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallTransferStatus(OnCallTransferStatusParam prm) {
-    if (SwigDerivedClassHasMethod("onCallTransferStatus", swigMethodTypes11)) pjsua2PINVOKE.Call_onCallTransferStatusSwigExplicitCall(swigCPtr, OnCallTransferStatusParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallTransferStatus(swigCPtr, OnCallTransferStatusParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallTransferStatus", swigMethodTypes13)) pjsua2PINVOKE.Call_onCallTransferStatusSwigExplicitCall(swigCPtr, OnCallTransferStatusParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallTransferStatus(swigCPtr, OnCallTransferStatusParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -616,7 +705,7 @@ public class Call : global::System.IDisposable {
   /// process is completed.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallReplaceRequest(OnCallReplaceRequestParam prm) {
-    if (SwigDerivedClassHasMethod("onCallReplaceRequest", swigMethodTypes12)) pjsua2PINVOKE.Call_onCallReplaceRequestSwigExplicitCall(swigCPtr, OnCallReplaceRequestParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallReplaceRequest(swigCPtr, OnCallReplaceRequestParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallReplaceRequest", swigMethodTypes14)) pjsua2PINVOKE.Call_onCallReplaceRequestSwigExplicitCall(swigCPtr, OnCallReplaceRequestParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallReplaceRequest(swigCPtr, OnCallReplaceRequestParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -641,7 +730,7 @@ public class Call : global::System.IDisposable {
   /// process is completed.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallReplaced(OnCallReplacedParam prm) {
-    if (SwigDerivedClassHasMethod("onCallReplaced", swigMethodTypes13)) pjsua2PINVOKE.Call_onCallReplacedSwigExplicitCall(swigCPtr, OnCallReplacedParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallReplaced(swigCPtr, OnCallReplacedParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallReplaced", swigMethodTypes15)) pjsua2PINVOKE.Call_onCallReplacedSwigExplicitCall(swigCPtr, OnCallReplacedParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallReplaced(swigCPtr, OnCallReplacedParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -649,34 +738,49 @@ public class Call : global::System.IDisposable {
   /// (i.e. re-INVITE/UPDATE with SDP is received). Application can
   /// decide to accept/reject the offer by setting the code (default
   /// is PJSIP_SC_OK (200)). If the offer is accepted, application can update
-  /// the call setting to be applied in the answer. When this callback is
-  /// not implemented, the default behavior is to accept the offer using
-  /// current call setting.
+  /// the call setting and supply the SDP answer to be applied. When this
+  /// callback is not implemented, the default behavior is to accept the
+  /// offer using current call setting.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallRxOffer(OnCallRxOfferParam prm) {
-    if (SwigDerivedClassHasMethod("onCallRxOffer", swigMethodTypes14)) pjsua2PINVOKE.Call_onCallRxOfferSwigExplicitCall(swigCPtr, OnCallRxOfferParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallRxOffer(swigCPtr, OnCallRxOfferParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallRxOffer", swigMethodTypes16)) pjsua2PINVOKE.Call_onCallRxOfferSwigExplicitCall(swigCPtr, OnCallRxOfferParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallRxOffer(swigCPtr, OnCallRxOfferParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
-  /// Notify application when call has received a re-INVITE offer from
-  /// the peer. It allows more fine-grained control over the response to
-  /// a re-INVITE. If application sets prm.isAsync to true, it can send
+  /// Notify application when call has received a re-INVITE from the peer.
+  /// It allows more fine-grained control over the response to a re-INVITE.
+  /// If application sets prm.isAsync to true, it can send
   /// the reply manually using the function #pj::Call::answer() and setting
   /// the SDP answer. Otherwise, by default the re-INVITE will be
   /// answered automatically after the callback returns.
-  /// Currently, this callback is only called for re-INVITE with
-  /// SDP, but app should be prepared to handle the case of re-INVITE
-  /// without SDP.
+  /// For a re-INVITE without SDP, this callback is called with an empty
+  /// prm.offer only for application-managed calls or when
+  /// UaConfig::notifyOfferlessReinvite is enabled. Otherwise, ordinary
+  /// calls handle the request automatically without invoking this callback.
+  /// By default, the active local SDP is re-offered. Application may set
+  /// prm.isAsync to true and later call #pj::Call::answer() with its own
+  /// local SDP offer.
+  /// On the asynchronous path, a successful final response requires an
+  /// application-supplied offer; the active local SDP is not automatically
+  /// re-offered.
   /// Remarks: If manually answering at a later timing, application may
   /// need to monitor onCallTsxState() callback to check whether
   /// the re-INVITE is already answered automatically with
   /// PJSIP_SC_REQUEST_TERMINATED (487) due to being cancelled.
   /// Note: onCallRxOffer() will still be called after this callback,
-  /// but only if prm.isAsync is false and prm.statusCode is PJSIP_SC_OK
-  /// (200).
+  /// but only if the re-INVITE contains SDP, prm.isAsync is false and
+  /// prm.statusCode is PJSIP_SC_OK (200).
+  /// Answering manually also allows application to accept media that
+  /// the library does not manage (e.g. T.38 image/udptl), by answering
+  /// with its own SDP that keeps such media active. Such media is then
+  /// reported as disabled (status PJSUA_CALL_MEDIA_NONE, type
+  /// PJMEDIA_TYPE_UNKNOWN) and is handled entirely by the application,
+  /// which should also keep it active in the offers the library generates
+  /// later on the call (e.g. hold), as the library deactivates it there,
+  /// see onCallSdpCreated().
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallRxReinvite(OnCallRxReinviteParam prm) {
-    if (SwigDerivedClassHasMethod("onCallRxReinvite", swigMethodTypes15)) pjsua2PINVOKE.Call_onCallRxReinviteSwigExplicitCall(swigCPtr, OnCallRxReinviteParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallRxReinvite(swigCPtr, OnCallRxReinviteParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallRxReinvite", swigMethodTypes17)) pjsua2PINVOKE.Call_onCallRxReinviteSwigExplicitCall(swigCPtr, OnCallRxReinviteParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallRxReinvite(swigCPtr, OnCallRxReinviteParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -693,14 +797,14 @@ public class Call : global::System.IDisposable {
   /// on each media type).
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallTxOffer(OnCallTxOfferParam prm) {
-    if (SwigDerivedClassHasMethod("onCallTxOffer", swigMethodTypes16)) pjsua2PINVOKE.Call_onCallTxOfferSwigExplicitCall(swigCPtr, OnCallTxOfferParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallTxOffer(swigCPtr, OnCallTxOfferParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallTxOffer", swigMethodTypes18)) pjsua2PINVOKE.Call_onCallTxOfferSwigExplicitCall(swigCPtr, OnCallTxOfferParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallTxOffer(swigCPtr, OnCallTxOfferParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
   /// Notify application on incoming MESSAGE request.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onInstantMessage(OnInstantMessageParam prm) {
-    if (SwigDerivedClassHasMethod("onInstantMessage", swigMethodTypes17)) pjsua2PINVOKE.Call_onInstantMessageSwigExplicitCall(swigCPtr, OnInstantMessageParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onInstantMessage(swigCPtr, OnInstantMessageParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onInstantMessage", swigMethodTypes19)) pjsua2PINVOKE.Call_onInstantMessageSwigExplicitCall(swigCPtr, OnInstantMessageParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onInstantMessage(swigCPtr, OnInstantMessageParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -708,14 +812,14 @@ public class Call : global::System.IDisposable {
   /// request.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onInstantMessageStatus(OnInstantMessageStatusParam prm) {
-    if (SwigDerivedClassHasMethod("onInstantMessageStatus", swigMethodTypes18)) pjsua2PINVOKE.Call_onInstantMessageStatusSwigExplicitCall(swigCPtr, OnInstantMessageStatusParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onInstantMessageStatus(swigCPtr, OnInstantMessageStatusParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onInstantMessageStatus", swigMethodTypes20)) pjsua2PINVOKE.Call_onInstantMessageStatusSwigExplicitCall(swigCPtr, OnInstantMessageStatusParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onInstantMessageStatus(swigCPtr, OnInstantMessageStatusParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
   /// Notify application about typing indication.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onTypingIndication(OnTypingIndicationParam prm) {
-    if (SwigDerivedClassHasMethod("onTypingIndication", swigMethodTypes19)) pjsua2PINVOKE.Call_onTypingIndicationSwigExplicitCall(swigCPtr, OnTypingIndicationParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onTypingIndication(swigCPtr, OnTypingIndicationParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onTypingIndication", swigMethodTypes21)) pjsua2PINVOKE.Call_onTypingIndicationSwigExplicitCall(swigCPtr, OnTypingIndicationParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onTypingIndication(swigCPtr, OnTypingIndicationParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -755,7 +859,7 @@ public class Call : global::System.IDisposable {
   ///                        to either accept or reject the redirection upon
   ///                        getting user decision.</returns>
   public virtual pjsip_redirect_op onCallRedirected(OnCallRedirectedParam prm) {
-    pjsip_redirect_op ret = (pjsip_redirect_op)(SwigDerivedClassHasMethod("onCallRedirected", swigMethodTypes20) ? pjsua2PINVOKE.Call_onCallRedirectedSwigExplicitCall(swigCPtr, OnCallRedirectedParam.getCPtr(prm)) : pjsua2PINVOKE.Call_onCallRedirected(swigCPtr, OnCallRedirectedParam.getCPtr(prm)));
+    pjsip_redirect_op ret = (pjsip_redirect_op)(SwigDerivedClassHasMethod("onCallRedirected", swigMethodTypes22) ? pjsua2PINVOKE.Call_onCallRedirectedSwigExplicitCall(swigCPtr, OnCallRedirectedParam.getCPtr(prm)) : pjsua2PINVOKE.Call_onCallRedirected(swigCPtr, OnCallRedirectedParam.getCPtr(prm)));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
     return ret;
   }
@@ -763,7 +867,7 @@ public class Call : global::System.IDisposable {
   /// This callback is called when media transport state is changed.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallMediaTransportState(OnCallMediaTransportStateParam prm) {
-    if (SwigDerivedClassHasMethod("onCallMediaTransportState", swigMethodTypes21)) pjsua2PINVOKE.Call_onCallMediaTransportStateSwigExplicitCall(swigCPtr, OnCallMediaTransportStateParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallMediaTransportState(swigCPtr, OnCallMediaTransportStateParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallMediaTransportState", swigMethodTypes23)) pjsua2PINVOKE.Call_onCallMediaTransportStateSwigExplicitCall(swigCPtr, OnCallMediaTransportStateParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallMediaTransportState(swigCPtr, OnCallMediaTransportStateParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -775,7 +879,7 @@ public class Call : global::System.IDisposable {
   /// handle the event, it should post the task to another thread.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCallMediaEvent(OnCallMediaEventParam prm) {
-    if (SwigDerivedClassHasMethod("onCallMediaEvent", swigMethodTypes22)) pjsua2PINVOKE.Call_onCallMediaEventSwigExplicitCall(swigCPtr, OnCallMediaEventParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallMediaEvent(swigCPtr, OnCallMediaEventParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCallMediaEvent", swigMethodTypes24)) pjsua2PINVOKE.Call_onCallMediaEventSwigExplicitCall(swigCPtr, OnCallMediaEventParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCallMediaEvent(swigCPtr, OnCallMediaEventParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -788,7 +892,7 @@ public class Call : global::System.IDisposable {
   /// with the instance of media transport to be used by the call.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCreateMediaTransport(OnCreateMediaTransportParam prm) {
-    if (SwigDerivedClassHasMethod("onCreateMediaTransport", swigMethodTypes23)) pjsua2PINVOKE.Call_onCreateMediaTransportSwigExplicitCall(swigCPtr, OnCreateMediaTransportParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCreateMediaTransport(swigCPtr, OnCreateMediaTransportParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCreateMediaTransport", swigMethodTypes25)) pjsua2PINVOKE.Call_onCreateMediaTransportSwigExplicitCall(swigCPtr, OnCreateMediaTransportParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCreateMediaTransport(swigCPtr, OnCreateMediaTransportParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -804,7 +908,7 @@ public class Call : global::System.IDisposable {
   /// the field *pjmedia_srtp_setting.use* for initial INVITE.
   /// <param name="prm">       Callback parameter.</param>
   public virtual void onCreateMediaTransportSrtp(OnCreateMediaTransportSrtpParam prm) {
-    if (SwigDerivedClassHasMethod("onCreateMediaTransportSrtp", swigMethodTypes24)) pjsua2PINVOKE.Call_onCreateMediaTransportSrtpSwigExplicitCall(swigCPtr, OnCreateMediaTransportSrtpParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCreateMediaTransportSrtp(swigCPtr, OnCreateMediaTransportSrtpParam.getCPtr(prm));
+    if (SwigDerivedClassHasMethod("onCreateMediaTransportSrtp", swigMethodTypes26)) pjsua2PINVOKE.Call_onCreateMediaTransportSrtpSwigExplicitCall(swigCPtr, OnCreateMediaTransportSrtpParam.getCPtr(prm)); else pjsua2PINVOKE.Call_onCreateMediaTransportSrtp(swigCPtr, OnCreateMediaTransportSrtpParam.getCPtr(prm));
     if (pjsua2PINVOKE.SWIGPendingException.Pending) throw pjsua2PINVOKE.SWIGPendingException.Retrieve();
   }
 
@@ -813,53 +917,57 @@ public class Call : global::System.IDisposable {
       swigDelegate0 = new SwigDelegateCall_0(SwigDirectorMethodonCallState);
     if (SwigDerivedClassHasMethod("onCallTsxState", swigMethodTypes1))
       swigDelegate1 = new SwigDelegateCall_1(SwigDirectorMethodonCallTsxState);
-    if (SwigDerivedClassHasMethod("onCallMediaState", swigMethodTypes2))
-      swigDelegate2 = new SwigDelegateCall_2(SwigDirectorMethodonCallMediaState);
-    if (SwigDerivedClassHasMethod("onCallSdpCreated", swigMethodTypes3))
-      swigDelegate3 = new SwigDelegateCall_3(SwigDirectorMethodonCallSdpCreated);
-    if (SwigDerivedClassHasMethod("onStreamPreCreate", swigMethodTypes4))
-      swigDelegate4 = new SwigDelegateCall_4(SwigDirectorMethodonStreamPreCreate);
-    if (SwigDerivedClassHasMethod("onStreamCreated", swigMethodTypes5))
-      swigDelegate5 = new SwigDelegateCall_5(SwigDirectorMethodonStreamCreated);
-    if (SwigDerivedClassHasMethod("onStreamDestroyed", swigMethodTypes6))
-      swigDelegate6 = new SwigDelegateCall_6(SwigDirectorMethodonStreamDestroyed);
-    if (SwigDerivedClassHasMethod("onDtmfDigit", swigMethodTypes7))
-      swigDelegate7 = new SwigDelegateCall_7(SwigDirectorMethodonDtmfDigit);
-    if (SwigDerivedClassHasMethod("onDtmfEvent", swigMethodTypes8))
-      swigDelegate8 = new SwigDelegateCall_8(SwigDirectorMethodonDtmfEvent);
-    if (SwigDerivedClassHasMethod("onCallRxText", swigMethodTypes9))
-      swigDelegate9 = new SwigDelegateCall_9(SwigDirectorMethodonCallRxText);
-    if (SwigDerivedClassHasMethod("onCallTransferRequest", swigMethodTypes10))
-      swigDelegate10 = new SwigDelegateCall_10(SwigDirectorMethodonCallTransferRequest);
-    if (SwigDerivedClassHasMethod("onCallTransferStatus", swigMethodTypes11))
-      swigDelegate11 = new SwigDelegateCall_11(SwigDirectorMethodonCallTransferStatus);
-    if (SwigDerivedClassHasMethod("onCallReplaceRequest", swigMethodTypes12))
-      swigDelegate12 = new SwigDelegateCall_12(SwigDirectorMethodonCallReplaceRequest);
-    if (SwigDerivedClassHasMethod("onCallReplaced", swigMethodTypes13))
-      swigDelegate13 = new SwigDelegateCall_13(SwigDirectorMethodonCallReplaced);
-    if (SwigDerivedClassHasMethod("onCallRxOffer", swigMethodTypes14))
-      swigDelegate14 = new SwigDelegateCall_14(SwigDirectorMethodonCallRxOffer);
-    if (SwigDerivedClassHasMethod("onCallRxReinvite", swigMethodTypes15))
-      swigDelegate15 = new SwigDelegateCall_15(SwigDirectorMethodonCallRxReinvite);
-    if (SwigDerivedClassHasMethod("onCallTxOffer", swigMethodTypes16))
-      swigDelegate16 = new SwigDelegateCall_16(SwigDirectorMethodonCallTxOffer);
-    if (SwigDerivedClassHasMethod("onInstantMessage", swigMethodTypes17))
-      swigDelegate17 = new SwigDelegateCall_17(SwigDirectorMethodonInstantMessage);
-    if (SwigDerivedClassHasMethod("onInstantMessageStatus", swigMethodTypes18))
-      swigDelegate18 = new SwigDelegateCall_18(SwigDirectorMethodonInstantMessageStatus);
-    if (SwigDerivedClassHasMethod("onTypingIndication", swigMethodTypes19))
-      swigDelegate19 = new SwigDelegateCall_19(SwigDirectorMethodonTypingIndication);
-    if (SwigDerivedClassHasMethod("onCallRedirected", swigMethodTypes20))
-      swigDelegate20 = new SwigDelegateCall_20(SwigDirectorMethodonCallRedirected);
-    if (SwigDerivedClassHasMethod("onCallMediaTransportState", swigMethodTypes21))
-      swigDelegate21 = new SwigDelegateCall_21(SwigDirectorMethodonCallMediaTransportState);
-    if (SwigDerivedClassHasMethod("onCallMediaEvent", swigMethodTypes22))
-      swigDelegate22 = new SwigDelegateCall_22(SwigDirectorMethodonCallMediaEvent);
-    if (SwigDerivedClassHasMethod("onCreateMediaTransport", swigMethodTypes23))
-      swigDelegate23 = new SwigDelegateCall_23(SwigDirectorMethodonCreateMediaTransport);
-    if (SwigDerivedClassHasMethod("onCreateMediaTransportSrtp", swigMethodTypes24))
-      swigDelegate24 = new SwigDelegateCall_24(SwigDirectorMethodonCreateMediaTransportSrtp);
-    pjsua2PINVOKE.Call_director_connect(swigCPtr, swigDelegate0, swigDelegate1, swigDelegate2, swigDelegate3, swigDelegate4, swigDelegate5, swigDelegate6, swigDelegate7, swigDelegate8, swigDelegate9, swigDelegate10, swigDelegate11, swigDelegate12, swigDelegate13, swigDelegate14, swigDelegate15, swigDelegate16, swigDelegate17, swigDelegate18, swigDelegate19, swigDelegate20, swigDelegate21, swigDelegate22, swigDelegate23, swigDelegate24);
+    if (SwigDerivedClassHasMethod("onCallTsxTerminateSession", swigMethodTypes2))
+      swigDelegate2 = new SwigDelegateCall_2(SwigDirectorMethodonCallTsxTerminateSession);
+    if (SwigDerivedClassHasMethod("onCallMediaState", swigMethodTypes3))
+      swigDelegate3 = new SwigDelegateCall_3(SwigDirectorMethodonCallMediaState);
+    if (SwigDerivedClassHasMethod("onCallSdpCreated", swigMethodTypes4))
+      swigDelegate4 = new SwigDelegateCall_4(SwigDirectorMethodonCallSdpCreated);
+    if (SwigDerivedClassHasMethod("onCallSendAck", swigMethodTypes5))
+      swigDelegate5 = new SwigDelegateCall_5(SwigDirectorMethodonCallSendAck);
+    if (SwigDerivedClassHasMethod("onStreamPreCreate", swigMethodTypes6))
+      swigDelegate6 = new SwigDelegateCall_6(SwigDirectorMethodonStreamPreCreate);
+    if (SwigDerivedClassHasMethod("onStreamCreated", swigMethodTypes7))
+      swigDelegate7 = new SwigDelegateCall_7(SwigDirectorMethodonStreamCreated);
+    if (SwigDerivedClassHasMethod("onStreamDestroyed", swigMethodTypes8))
+      swigDelegate8 = new SwigDelegateCall_8(SwigDirectorMethodonStreamDestroyed);
+    if (SwigDerivedClassHasMethod("onDtmfDigit", swigMethodTypes9))
+      swigDelegate9 = new SwigDelegateCall_9(SwigDirectorMethodonDtmfDigit);
+    if (SwigDerivedClassHasMethod("onDtmfEvent", swigMethodTypes10))
+      swigDelegate10 = new SwigDelegateCall_10(SwigDirectorMethodonDtmfEvent);
+    if (SwigDerivedClassHasMethod("onCallRxText", swigMethodTypes11))
+      swigDelegate11 = new SwigDelegateCall_11(SwigDirectorMethodonCallRxText);
+    if (SwigDerivedClassHasMethod("onCallTransferRequest", swigMethodTypes12))
+      swigDelegate12 = new SwigDelegateCall_12(SwigDirectorMethodonCallTransferRequest);
+    if (SwigDerivedClassHasMethod("onCallTransferStatus", swigMethodTypes13))
+      swigDelegate13 = new SwigDelegateCall_13(SwigDirectorMethodonCallTransferStatus);
+    if (SwigDerivedClassHasMethod("onCallReplaceRequest", swigMethodTypes14))
+      swigDelegate14 = new SwigDelegateCall_14(SwigDirectorMethodonCallReplaceRequest);
+    if (SwigDerivedClassHasMethod("onCallReplaced", swigMethodTypes15))
+      swigDelegate15 = new SwigDelegateCall_15(SwigDirectorMethodonCallReplaced);
+    if (SwigDerivedClassHasMethod("onCallRxOffer", swigMethodTypes16))
+      swigDelegate16 = new SwigDelegateCall_16(SwigDirectorMethodonCallRxOffer);
+    if (SwigDerivedClassHasMethod("onCallRxReinvite", swigMethodTypes17))
+      swigDelegate17 = new SwigDelegateCall_17(SwigDirectorMethodonCallRxReinvite);
+    if (SwigDerivedClassHasMethod("onCallTxOffer", swigMethodTypes18))
+      swigDelegate18 = new SwigDelegateCall_18(SwigDirectorMethodonCallTxOffer);
+    if (SwigDerivedClassHasMethod("onInstantMessage", swigMethodTypes19))
+      swigDelegate19 = new SwigDelegateCall_19(SwigDirectorMethodonInstantMessage);
+    if (SwigDerivedClassHasMethod("onInstantMessageStatus", swigMethodTypes20))
+      swigDelegate20 = new SwigDelegateCall_20(SwigDirectorMethodonInstantMessageStatus);
+    if (SwigDerivedClassHasMethod("onTypingIndication", swigMethodTypes21))
+      swigDelegate21 = new SwigDelegateCall_21(SwigDirectorMethodonTypingIndication);
+    if (SwigDerivedClassHasMethod("onCallRedirected", swigMethodTypes22))
+      swigDelegate22 = new SwigDelegateCall_22(SwigDirectorMethodonCallRedirected);
+    if (SwigDerivedClassHasMethod("onCallMediaTransportState", swigMethodTypes23))
+      swigDelegate23 = new SwigDelegateCall_23(SwigDirectorMethodonCallMediaTransportState);
+    if (SwigDerivedClassHasMethod("onCallMediaEvent", swigMethodTypes24))
+      swigDelegate24 = new SwigDelegateCall_24(SwigDirectorMethodonCallMediaEvent);
+    if (SwigDerivedClassHasMethod("onCreateMediaTransport", swigMethodTypes25))
+      swigDelegate25 = new SwigDelegateCall_25(SwigDirectorMethodonCreateMediaTransport);
+    if (SwigDerivedClassHasMethod("onCreateMediaTransportSrtp", swigMethodTypes26))
+      swigDelegate26 = new SwigDelegateCall_26(SwigDirectorMethodonCreateMediaTransportSrtp);
+    pjsua2PINVOKE.Call_director_connect(swigCPtr, swigDelegate0, swigDelegate1, swigDelegate2, swigDelegate3, swigDelegate4, swigDelegate5, swigDelegate6, swigDelegate7, swigDelegate8, swigDelegate9, swigDelegate10, swigDelegate11, swigDelegate12, swigDelegate13, swigDelegate14, swigDelegate15, swigDelegate16, swigDelegate17, swigDelegate18, swigDelegate19, swigDelegate20, swigDelegate21, swigDelegate22, swigDelegate23, swigDelegate24, swigDelegate25, swigDelegate26);
   }
 
   private bool SwigDerivedClassHasMethod(string methodName, global::System.Type[] methodTypes) {
@@ -904,12 +1012,20 @@ public class Call : global::System.IDisposable {
     onCallTsxState(new OnCallTsxStateParam(prm, false));
   }
 
+  private void SwigDirectorMethodonCallTsxTerminateSession(global::System.IntPtr prm) {
+    onCallTsxTerminateSession(new OnCallTsxTerminateSessionParam(prm, false));
+  }
+
   private void SwigDirectorMethodonCallMediaState(global::System.IntPtr prm) {
     onCallMediaState(new OnCallMediaStateParam(prm, false));
   }
 
   private void SwigDirectorMethodonCallSdpCreated(global::System.IntPtr prm) {
     onCallSdpCreated(new OnCallSdpCreatedParam(prm, false));
+  }
+
+  private void SwigDirectorMethodonCallSendAck(global::System.IntPtr prm) {
+    onCallSendAck(new OnCallSendAckParam(prm, false));
   }
 
   private void SwigDirectorMethodonStreamPreCreate(global::System.IntPtr prm) {
@@ -1016,11 +1132,13 @@ public class Call : global::System.IDisposable {
   public delegate void SwigDelegateCall_17(global::System.IntPtr prm);
   public delegate void SwigDelegateCall_18(global::System.IntPtr prm);
   public delegate void SwigDelegateCall_19(global::System.IntPtr prm);
-  public delegate int SwigDelegateCall_20(global::System.IntPtr prm);
+  public delegate void SwigDelegateCall_20(global::System.IntPtr prm);
   public delegate void SwigDelegateCall_21(global::System.IntPtr prm);
-  public delegate void SwigDelegateCall_22(global::System.IntPtr prm);
+  public delegate int SwigDelegateCall_22(global::System.IntPtr prm);
   public delegate void SwigDelegateCall_23(global::System.IntPtr prm);
   public delegate void SwigDelegateCall_24(global::System.IntPtr prm);
+  public delegate void SwigDelegateCall_25(global::System.IntPtr prm);
+  public delegate void SwigDelegateCall_26(global::System.IntPtr prm);
 
   private SwigDelegateCall_0 swigDelegate0;
   private SwigDelegateCall_1 swigDelegate1;
@@ -1047,32 +1165,36 @@ public class Call : global::System.IDisposable {
   private SwigDelegateCall_22 swigDelegate22;
   private SwigDelegateCall_23 swigDelegate23;
   private SwigDelegateCall_24 swigDelegate24;
+  private SwigDelegateCall_25 swigDelegate25;
+  private SwigDelegateCall_26 swigDelegate26;
 
   private static global::System.Type[] swigMethodTypes0 = new global::System.Type[] { typeof(OnCallStateParam) };
   private static global::System.Type[] swigMethodTypes1 = new global::System.Type[] { typeof(OnCallTsxStateParam) };
-  private static global::System.Type[] swigMethodTypes2 = new global::System.Type[] { typeof(OnCallMediaStateParam) };
-  private static global::System.Type[] swigMethodTypes3 = new global::System.Type[] { typeof(OnCallSdpCreatedParam) };
-  private static global::System.Type[] swigMethodTypes4 = new global::System.Type[] { typeof(OnStreamPreCreateParam) };
-  private static global::System.Type[] swigMethodTypes5 = new global::System.Type[] { typeof(OnStreamCreatedParam) };
-  private static global::System.Type[] swigMethodTypes6 = new global::System.Type[] { typeof(OnStreamDestroyedParam) };
-  private static global::System.Type[] swigMethodTypes7 = new global::System.Type[] { typeof(OnDtmfDigitParam) };
-  private static global::System.Type[] swigMethodTypes8 = new global::System.Type[] { typeof(OnDtmfEventParam) };
-  private static global::System.Type[] swigMethodTypes9 = new global::System.Type[] { typeof(OnCallRxTextParam) };
-  private static global::System.Type[] swigMethodTypes10 = new global::System.Type[] { typeof(OnCallTransferRequestParam) };
-  private static global::System.Type[] swigMethodTypes11 = new global::System.Type[] { typeof(OnCallTransferStatusParam) };
-  private static global::System.Type[] swigMethodTypes12 = new global::System.Type[] { typeof(OnCallReplaceRequestParam) };
-  private static global::System.Type[] swigMethodTypes13 = new global::System.Type[] { typeof(OnCallReplacedParam) };
-  private static global::System.Type[] swigMethodTypes14 = new global::System.Type[] { typeof(OnCallRxOfferParam) };
-  private static global::System.Type[] swigMethodTypes15 = new global::System.Type[] { typeof(OnCallRxReinviteParam) };
-  private static global::System.Type[] swigMethodTypes16 = new global::System.Type[] { typeof(OnCallTxOfferParam) };
-  private static global::System.Type[] swigMethodTypes17 = new global::System.Type[] { typeof(OnInstantMessageParam) };
-  private static global::System.Type[] swigMethodTypes18 = new global::System.Type[] { typeof(OnInstantMessageStatusParam) };
-  private static global::System.Type[] swigMethodTypes19 = new global::System.Type[] { typeof(OnTypingIndicationParam) };
-  private static global::System.Type[] swigMethodTypes20 = new global::System.Type[] { typeof(OnCallRedirectedParam) };
-  private static global::System.Type[] swigMethodTypes21 = new global::System.Type[] { typeof(OnCallMediaTransportStateParam) };
-  private static global::System.Type[] swigMethodTypes22 = new global::System.Type[] { typeof(OnCallMediaEventParam) };
-  private static global::System.Type[] swigMethodTypes23 = new global::System.Type[] { typeof(OnCreateMediaTransportParam) };
-  private static global::System.Type[] swigMethodTypes24 = new global::System.Type[] { typeof(OnCreateMediaTransportSrtpParam) };
+  private static global::System.Type[] swigMethodTypes2 = new global::System.Type[] { typeof(OnCallTsxTerminateSessionParam) };
+  private static global::System.Type[] swigMethodTypes3 = new global::System.Type[] { typeof(OnCallMediaStateParam) };
+  private static global::System.Type[] swigMethodTypes4 = new global::System.Type[] { typeof(OnCallSdpCreatedParam) };
+  private static global::System.Type[] swigMethodTypes5 = new global::System.Type[] { typeof(OnCallSendAckParam) };
+  private static global::System.Type[] swigMethodTypes6 = new global::System.Type[] { typeof(OnStreamPreCreateParam) };
+  private static global::System.Type[] swigMethodTypes7 = new global::System.Type[] { typeof(OnStreamCreatedParam) };
+  private static global::System.Type[] swigMethodTypes8 = new global::System.Type[] { typeof(OnStreamDestroyedParam) };
+  private static global::System.Type[] swigMethodTypes9 = new global::System.Type[] { typeof(OnDtmfDigitParam) };
+  private static global::System.Type[] swigMethodTypes10 = new global::System.Type[] { typeof(OnDtmfEventParam) };
+  private static global::System.Type[] swigMethodTypes11 = new global::System.Type[] { typeof(OnCallRxTextParam) };
+  private static global::System.Type[] swigMethodTypes12 = new global::System.Type[] { typeof(OnCallTransferRequestParam) };
+  private static global::System.Type[] swigMethodTypes13 = new global::System.Type[] { typeof(OnCallTransferStatusParam) };
+  private static global::System.Type[] swigMethodTypes14 = new global::System.Type[] { typeof(OnCallReplaceRequestParam) };
+  private static global::System.Type[] swigMethodTypes15 = new global::System.Type[] { typeof(OnCallReplacedParam) };
+  private static global::System.Type[] swigMethodTypes16 = new global::System.Type[] { typeof(OnCallRxOfferParam) };
+  private static global::System.Type[] swigMethodTypes17 = new global::System.Type[] { typeof(OnCallRxReinviteParam) };
+  private static global::System.Type[] swigMethodTypes18 = new global::System.Type[] { typeof(OnCallTxOfferParam) };
+  private static global::System.Type[] swigMethodTypes19 = new global::System.Type[] { typeof(OnInstantMessageParam) };
+  private static global::System.Type[] swigMethodTypes20 = new global::System.Type[] { typeof(OnInstantMessageStatusParam) };
+  private static global::System.Type[] swigMethodTypes21 = new global::System.Type[] { typeof(OnTypingIndicationParam) };
+  private static global::System.Type[] swigMethodTypes22 = new global::System.Type[] { typeof(OnCallRedirectedParam) };
+  private static global::System.Type[] swigMethodTypes23 = new global::System.Type[] { typeof(OnCallMediaTransportStateParam) };
+  private static global::System.Type[] swigMethodTypes24 = new global::System.Type[] { typeof(OnCallMediaEventParam) };
+  private static global::System.Type[] swigMethodTypes25 = new global::System.Type[] { typeof(OnCreateMediaTransportParam) };
+  private static global::System.Type[] swigMethodTypes26 = new global::System.Type[] { typeof(OnCreateMediaTransportSrtpParam) };
 }
 
 }

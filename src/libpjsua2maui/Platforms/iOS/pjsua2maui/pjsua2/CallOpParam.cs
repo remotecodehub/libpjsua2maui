@@ -11,9 +11,9 @@
 namespace libpjsua2.maui {
 
 /// // PJSUA2_Call_Data_Structure
-/// This structure contains parameters for Call::answer(), Call::hangup(),
-/// Call::reinvite(), Call::update(), Call::xfer(), Call::xferReplaces(),
-/// Call::setHold().
+/// This structure contains parameters for Call::makeCall(), Call::answer(),
+/// Call::hangup(), Call::reinvite(), Call::update(), Call::xfer(),
+/// Call::xferReplaces(), Call::setHold().
 public class CallOpParam : global::System.IDisposable {
   private global::System.Runtime.InteropServices.HandleRef swigCPtr;
   protected bool swigCMemOwn;
@@ -122,7 +122,17 @@ public class CallOpParam : global::System.IDisposable {
     } 
   }
 
-  /// SDP answer. Currently only used for Call::answer().
+  /// Local SDP offer or answer to use verbatim instead of pjsua2's own
+  /// generated SDP, bypassing the onCallSdpCreated() callback for this
+  /// operation. Used by Call::makeCall() and Call::reinvite()/update() as
+  /// the SDP offer, and by Call::answer() as the SDP answer or, for an
+  /// application-managed call answering an offerless INVITE or re-INVITE,
+  /// as the local SDP offer.
+  /// Supplying an offer requires mediaAppManaged to be enabled for the
+  /// account or call.
+  /// For ordinary calls, leave empty to let pjsua2 generate the SDP as
+  /// usual. Application-managed initial outgoing calls require an SDP
+  /// offer unless PJSUA_CALL_NO_SDP_OFFER is set.
   public SdpSession sdp {
     set {
       pjsua2PINVOKE.CallOpParam_sdp_set(swigCPtr, SdpSession.getCPtr(value));

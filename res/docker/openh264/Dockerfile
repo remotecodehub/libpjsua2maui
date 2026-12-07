@@ -1,114 +1,69 @@
-# Base image
 FROM ubuntu:20.04
 
-# Set environment variables
+ARG ANDROID_ABI
+ARG ANDROID_MIN_API=28
+ARG ANDROID_TARGET_API=28
+ARG ANDROID_NDK_VERSION=r28b
+ARG OPENH264_VERSION=v2.3.0
+
 ENV DEBIAN_FRONTEND=noninteractive
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 ENV ANDROID_SDK_ROOT=/root/android-sdk
-ENV NDK_HOME=/root/android-sdk/ndk/
-ENV ANDROID_NDK_HOME=/root/android-sdk/ndk/android-ndk-r28b
-ENV PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+ENV ANDROID_NDK_HOME=/root/android-sdk/ndk/android-ndk-${ANDROID_NDK_VERSION}
 
-# Install dependencies
-RUN apt-get update && apt-get install -y \
-    wget \
-    unzip \
-    git \
-    curl \
-    openjdk-17-jdk \
-    build-essential \
-    ninja-build \
-    cmake \
-    nasm  
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    wget unzip git curl openjdk-17-jdk build-essential nasm \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install Android SDK
-RUN mkdir -p $ANDROID_SDK_ROOT/cmdline-tools/tmp \
-    &&  mkdir -p $ANDROID_SDK_ROOT/cmdline-tools/latest \ 
-    && cd $ANDROID_SDK_ROOT \
-    && wget https://dl.google.com/android/repository/commandlinetools-linux-8512546_latest.zip -O sdk-tools.zip \
-    && unzip sdk-tools.zip -d $ANDROID_SDK_ROOT/cmdline-tools/tmp \
-    && mv -v $ANDROID_SDK_ROOT/cmdline-tools/tmp/cmdline-tools/* $ANDROID_SDK_ROOT/cmdline-tools/latest \
-    && rm -rf $ANDROID_SDK_ROOT/cmdline-tools/tmp \
-    && yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-28" "platform-tools"
+RUN set -eux; \
+    case "$ANDROID_MIN_API:$ANDROID_TARGET_API" in *[!0-9:]*|:*|*:) echo "ANDROID_MIN_API and ANDROID_TARGET_API must be integers" >&2; exit 1 ;; esac; \
+    test "$ANDROID_MIN_API" -le "$ANDROID_TARGET_API" || { echo "ANDROID_MIN_API must not exceed ANDROID_TARGET_API" >&2; exit 1; }
 
-# Install Android NDK r28b
-RUN mkdir -p $NDK_HOME \
-    && cd $NDK_HOME \
-    && wget https://dl.google.com/android/repository/android-ndk-r28b-linux.zip -O ndk.zip \
-    && unzip ndk.zip -d $NDK_HOME \
-    && rm ndk.zip
- 
-# Clone OpenH264 repository
-RUN mkdir -p /root/build \
-    && cd /root/build \
-    && git clone https://github.com/cisco/openh264.git \
-    && cd openh264 \
-    && git checkout tags/v2.3.0 -b v2.3.0
+RUN set -eux; \
+    mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools/tmp" "$ANDROID_SDK_ROOT/cmdline-tools/latest"; \
+    wget -q https://dl.google.com/android/repository/commandlinetools-linux-8512546_latest.zip -O /tmp/sdk-tools.zip; \
+    unzip -q /tmp/sdk-tools.zip -d "$ANDROID_SDK_ROOT/cmdline-tools/tmp"; \
+    mv "$ANDROID_SDK_ROOT/cmdline-tools/tmp/cmdline-tools/"* "$ANDROID_SDK_ROOT/cmdline-tools/latest/"; \
+    rm -rf "$ANDROID_SDK_ROOT/cmdline-tools/tmp" /tmp/sdk-tools.zip; \
+    yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-${ANDROID_TARGET_API}" "platform-tools"; \
+    mkdir -p "$ANDROID_SDK_ROOT/ndk"; \
+    wget -q "https://dl.google.com/android/repository/android-ndk-${ANDROID_NDK_VERSION}-linux.zip" -O /tmp/ndk.zip; \
+    unzip -q /tmp/ndk.zip -d "$ANDROID_SDK_ROOT/ndk"; \
+    rm /tmp/ndk.zip; \
+    test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
 
-# Compile OpenH264 for all architectures
+WORKDIR /root/build
+RUN git clone --branch "$OPENH264_VERSION" --depth 1 https://github.com/cisco/openh264.git openh264
 WORKDIR /root/build/openh264
 RUN sed -e "/binaries: decdemo encdemo/ s/^#*/#/" -i ./build/platform-android.mk
-
-# Wrapper for NASM w/ PIC support
-RUN echo '#!/bin/sh\nexec /usr/bin/nasm -DX86_32_PICASM "$@"' > /usr/local/bin/nasm-pic \
+RUN printf '#!/bin/sh\nexec /usr/bin/nasm -DX86_32_PICASM "$@"\n' > /usr/local/bin/nasm-pic \
     && chmod +x /usr/local/bin/nasm-pic
 
-RUN for ARCH in armeabi-v7a arm64-v8a x86_64 x86; do \
-  case $ARCH in \
-    armeabi-v7a) \
-      TARGET=arm; ABI="arm-linux-androideabi"; USE_ASM=Yes; \
-      TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"; \
-      CC=$TOOLCHAIN/bin/armv7a-linux-androideabi28-clang; \
-      CXX=$TOOLCHAIN/bin/armv7a-linux-androideabi28-clang++; \
-      LD=$TOOLCHAIN/bin/armv7a-linux-androideabi28-clang++; \
-      ;; \
-    arm64-v8a) \
-      TARGET=arm64; ABI="aarch64-linux-android"; USE_ASM=Yes; \
-      TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"; \
-      CC=$TOOLCHAIN/bin/aarch64-linux-android28-clang; \
-      CXX=$TOOLCHAIN/bin/aarch64-linux-android28-clang++; \
-      LD=$TOOLCHAIN/bin/aarch64-linux-android28-clang++; \
-      ;; \
-    x86_64) \
-      TARGET=x86_64; ABI="x86_64-linux-android"; USE_ASM=Yes; \
-      TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"; \
-      CC=$TOOLCHAIN/bin/x86_64-linux-android28-clang; \
-      CXX=$TOOLCHAIN/bin/x86_64-linux-android28-clang++; \
-      LD=$TOOLCHAIN/bin/x86_64-linux-android28-clang++; \
-      ;; \
-    x86) \
-      TARGET=x86; ABI="i686-linux-android"; USE_ASM=No; \
-      TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"; \
-      CC=$TOOLCHAIN/bin/i686-linux-android28-clang; \
-      CXX=$TOOLCHAIN/bin/i686-linux-android28-clang++; \
-      LD=$TOOLCHAIN/bin/i686-linux-android28-clang++; \
-      NASM=/usr/local/bin/nasm-pic; \
-      NASMFLAGS="-DX86_32_PICASM"; \
-      ;; \
-  esac; \
-  CFLAGS="--sysroot=$TOOLCHAIN/sysroot -target $ABI -D__ANDROID_API__=28 -fPIC"; \
-  LDFLAGS="--sysroot=$TOOLCHAIN/sysroot -fPIC -Wl,-z,max-page-size=16384 -lc++_shared -lc -lm"; \
-  echo "Building OpenH264 for $ARCH..."; \
-  make clean || true; \
-  find . -name '*.o' -delete || true; \
-  make OS=android ARCH=$TARGET SYSROOT="$TOOLCHAIN/sysroot" TARGET=android NDKROOT=$ANDROID_NDK_HOME \
-    APP_PLATFORM=android-28 APP_STL=c++_shared NDK_TOOLCHAIN_VERSION=clang \
-    CC=$CC CXX=$CXX LD=$LD \
-    CFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS" NASMFLAGS="$NASMFLAGS" NASM="$NASM" USE_ASM=$USE_ASM || exit 1; \
-  echo "Installing OpenH264 for $ARCH..."; \
-  make PREFIX=/libs/$ARCH \
-    OS=android ARCH=$TARGET SYSROOT="$TOOLCHAIN/sysroot" TARGET=android NDKROOT=$ANDROID_NDK_HOME \
-    APP_PLATFORM=android-28 APP_STL=c++_shared NDK_TOOLCHAIN_VERSION=clang \
-    CC=$CC CXX=$CXX LD=$LD \
-    CFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS" USE_ASM=$USE_ASM install || exit 1; \
-  echo "Cleaning build artifacts for $ARCH..."; \
-  make clean || true; \
-  find . -name '*.o' -delete || true; \
-done
+RUN set -eux; \
+    TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"; \
+    case "$ANDROID_ABI" in \
+      armeabi-v7a) TARGET=arm; NDK_TRIPLE=armv7a-linux-androideabi; ABI_TRIPLE=arm-linux-androideabi; USE_ASM=Yes ;; \
+      arm64-v8a) TARGET=arm64; NDK_TRIPLE=aarch64-linux-android; ABI_TRIPLE=aarch64-linux-android; USE_ASM=Yes ;; \
+      x86_64) TARGET=x86_64; NDK_TRIPLE=x86_64-linux-android; ABI_TRIPLE=x86_64-linux-android; USE_ASM=Yes ;; \
+      x86) TARGET=x86; NDK_TRIPLE=i686-linux-android; ABI_TRIPLE=i686-linux-android; USE_ASM=No ;; \
+      *) echo "Unsupported ANDROID_ABI: '$ANDROID_ABI'" >&2; exit 1 ;; \
+    esac; \
+    test -x "$TOOLCHAIN/bin/${NDK_TRIPLE}${ANDROID_MIN_API}-clang"; \
+    export CC="$TOOLCHAIN/bin/${NDK_TRIPLE}${ANDROID_MIN_API}-clang"; \
+    export CXX="$TOOLCHAIN/bin/${NDK_TRIPLE}${ANDROID_MIN_API}-clang++"; \
+    export LD="$CXX"; \
+    export CFLAGS="--sysroot=$TOOLCHAIN/sysroot -target $ABI_TRIPLE -D__ANDROID_API__=$ANDROID_MIN_API -fPIC"; \
+    export LDFLAGS="--sysroot=$TOOLCHAIN/sysroot -fPIC -Wl,-z,max-page-size=16384 -lc++_shared -lc -lm"; \
+    if [ "$ANDROID_ABI" = x86 ]; then export NASM=/usr/local/bin/nasm-pic NASMFLAGS="-DX86_32_PICASM"; fi; \
+    make OS=android ARCH="$TARGET" SYSROOT="$TOOLCHAIN/sysroot" TARGET=android NDKROOT="$ANDROID_NDK_HOME" \
+      APP_PLATFORM="android-${ANDROID_MIN_API}" APP_STL=c++_shared NDK_TOOLCHAIN_VERSION=clang \
+      CC="$CC" CXX="$CXX" LD="$LD" CFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS" \
+      NASMFLAGS="${NASMFLAGS:-}" NASM="${NASM:-nasm}" USE_ASM="$USE_ASM"; \
+    make PREFIX="/root/outputs/libs/${ANDROID_ABI}" OS=android ARCH="$TARGET" SYSROOT="$TOOLCHAIN/sysroot" \
+      TARGET=android NDKROOT="$ANDROID_NDK_HOME" APP_PLATFORM="android-${ANDROID_MIN_API}" \
+      APP_STL=c++_shared NDK_TOOLCHAIN_VERSION=clang CC="$CC" CXX="$CXX" LD="$LD" \
+      CFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS" USE_ASM="$USE_ASM" install; \
+    test -f "/root/outputs/libs/${ANDROID_ABI}/lib/libopenh264.a"; \
+    test -d "/root/outputs/libs/${ANDROID_ABI}/include"
 
-# Set outputs directory
-RUN mkdir -p /root/outputs \
-    && cp -r /libs /root/outputs
-
-# Working directory
-WORKDIR /root 
+WORKDIR /root

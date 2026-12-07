@@ -85,6 +85,7 @@ public class SdpSession : global::System.IDisposable {
   
   }
 
+  /// Default constructor
   public SdpSession() : this(pjsua2PINVOKE.new_SdpSession(), true) {
   }
 

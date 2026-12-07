@@ -3661,6 +3661,18 @@ void SwigDirector_Call::onCallTsxState(pj::OnCallTsxStateParam &prm) {
   }
 }
 
+void SwigDirector_Call::onCallTsxTerminateSession(pj::OnCallTsxTerminateSessionParam &prm) {
+  void * jprm = 0 ;
+  
+  if (!swig_callbackonCallTsxTerminateSession) {
+    pj::Call::onCallTsxTerminateSession(prm);
+    return;
+  } else {
+    jprm = (pj::OnCallTsxTerminateSessionParam *) &prm; 
+    swig_callbackonCallTsxTerminateSession(jprm);
+  }
+}
+
 void SwigDirector_Call::onCallMediaState(pj::OnCallMediaStateParam &prm) {
   void * jprm = 0 ;
   
@@ -3682,6 +3694,18 @@ void SwigDirector_Call::onCallSdpCreated(pj::OnCallSdpCreatedParam &prm) {
   } else {
     jprm = (pj::OnCallSdpCreatedParam *) &prm; 
     swig_callbackonCallSdpCreated(jprm);
+  }
+}
+
+void SwigDirector_Call::onCallSendAck(pj::OnCallSendAckParam &prm) {
+  void * jprm = 0 ;
+  
+  if (!swig_callbackonCallSendAck) {
+    pj::Call::onCallSendAck(prm);
+    return;
+  } else {
+    jprm = (pj::OnCallSendAckParam *) &prm; 
+    swig_callbackonCallSendAck(jprm);
   }
 }
 
@@ -3940,11 +3964,13 @@ void SwigDirector_Call::onCreateMediaTransportSrtp(pj::OnCreateMediaTransportSrt
   }
 }
 
-void SwigDirector_Call::swig_connect_director(SWIG_Callback0_t callbackonCallState, SWIG_Callback1_t callbackonCallTsxState, SWIG_Callback2_t callbackonCallMediaState, SWIG_Callback3_t callbackonCallSdpCreated, SWIG_Callback4_t callbackonStreamPreCreate, SWIG_Callback5_t callbackonStreamCreated, SWIG_Callback6_t callbackonStreamDestroyed, SWIG_Callback7_t callbackonDtmfDigit, SWIG_Callback8_t callbackonDtmfEvent, SWIG_Callback9_t callbackonCallRxText, SWIG_Callback10_t callbackonCallTransferRequest, SWIG_Callback11_t callbackonCallTransferStatus, SWIG_Callback12_t callbackonCallReplaceRequest, SWIG_Callback13_t callbackonCallReplaced, SWIG_Callback14_t callbackonCallRxOffer, SWIG_Callback15_t callbackonCallRxReinvite, SWIG_Callback16_t callbackonCallTxOffer, SWIG_Callback17_t callbackonInstantMessage, SWIG_Callback18_t callbackonInstantMessageStatus, SWIG_Callback19_t callbackonTypingIndication, SWIG_Callback20_t callbackonCallRedirected, SWIG_Callback21_t callbackonCallMediaTransportState, SWIG_Callback22_t callbackonCallMediaEvent, SWIG_Callback23_t callbackonCreateMediaTransport, SWIG_Callback24_t callbackonCreateMediaTransportSrtp) {
+void SwigDirector_Call::swig_connect_director(SWIG_Callback0_t callbackonCallState, SWIG_Callback1_t callbackonCallTsxState, SWIG_Callback2_t callbackonCallTsxTerminateSession, SWIG_Callback3_t callbackonCallMediaState, SWIG_Callback4_t callbackonCallSdpCreated, SWIG_Callback5_t callbackonCallSendAck, SWIG_Callback6_t callbackonStreamPreCreate, SWIG_Callback7_t callbackonStreamCreated, SWIG_Callback8_t callbackonStreamDestroyed, SWIG_Callback9_t callbackonDtmfDigit, SWIG_Callback10_t callbackonDtmfEvent, SWIG_Callback11_t callbackonCallRxText, SWIG_Callback12_t callbackonCallTransferRequest, SWIG_Callback13_t callbackonCallTransferStatus, SWIG_Callback14_t callbackonCallReplaceRequest, SWIG_Callback15_t callbackonCallReplaced, SWIG_Callback16_t callbackonCallRxOffer, SWIG_Callback17_t callbackonCallRxReinvite, SWIG_Callback18_t callbackonCallTxOffer, SWIG_Callback19_t callbackonInstantMessage, SWIG_Callback20_t callbackonInstantMessageStatus, SWIG_Callback21_t callbackonTypingIndication, SWIG_Callback22_t callbackonCallRedirected, SWIG_Callback23_t callbackonCallMediaTransportState, SWIG_Callback24_t callbackonCallMediaEvent, SWIG_Callback25_t callbackonCreateMediaTransport, SWIG_Callback26_t callbackonCreateMediaTransportSrtp) {
   swig_callbackonCallState = callbackonCallState;
   swig_callbackonCallTsxState = callbackonCallTsxState;
+  swig_callbackonCallTsxTerminateSession = callbackonCallTsxTerminateSession;
   swig_callbackonCallMediaState = callbackonCallMediaState;
   swig_callbackonCallSdpCreated = callbackonCallSdpCreated;
+  swig_callbackonCallSendAck = callbackonCallSendAck;
   swig_callbackonStreamPreCreate = callbackonStreamPreCreate;
   swig_callbackonStreamCreated = callbackonStreamCreated;
   swig_callbackonStreamDestroyed = callbackonStreamDestroyed;
@@ -3971,8 +3997,10 @@ void SwigDirector_Call::swig_connect_director(SWIG_Callback0_t callbackonCallSta
 void SwigDirector_Call::swig_init_callbacks() {
   swig_callbackonCallState = 0;
   swig_callbackonCallTsxState = 0;
+  swig_callbackonCallTsxTerminateSession = 0;
   swig_callbackonCallMediaState = 0;
   swig_callbackonCallSdpCreated = 0;
+  swig_callbackonCallSendAck = 0;
   swig_callbackonStreamPreCreate = 0;
   swig_callbackonStreamCreated = 0;
   swig_callbackonStreamDestroyed = 0;
@@ -8375,6 +8403,22 @@ SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_new_SockOpt__SWIG_1___(int j
 }
 
 
+SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_new_SockOpt__SWIG_2___(void * jarg1) {
+  void * jresult = 0 ;
+  pj::SockOpt *arg1 = 0 ;
+  pj::SockOpt *result = 0 ;
+  
+  arg1 = (pj::SockOpt *)jarg1;
+  if (!arg1) {
+    SWIG_CSharpSetPendingExceptionArgument(SWIG_CSharpArgumentNullException, "pj::SockOpt const & is null", 0);
+    return 0;
+  } 
+  result = (pj::SockOpt *)new pj::SockOpt((pj::SockOpt const &)*arg1);
+  jresult = (void *)result; 
+  return jresult;
+}
+
+
 SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_SockOpt_setOptValInt___(void * jarg1, int jarg2) {
   pj::SockOpt *arg1 = 0 ;
   int arg2 ;
@@ -8501,6 +8545,33 @@ SWIGEXPORT const char * SWIGSTDCALL CSharp_libpjsua2fmaui_TlsConfig_CaListFile_g
   
   arg1 = (pj::TlsConfig *)jarg1; 
   result = (pj::string *) & ((arg1)->CaListFile);
+  jresult = SWIG_csharp_string_callback(result->c_str()); 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_TlsConfig_CaListPath_set___(void * jarg1, const char * jarg2) {
+  pj::TlsConfig *arg1 = 0 ;
+  pj::string *arg2 = 0 ;
+  
+  arg1 = (pj::TlsConfig *)jarg1; 
+  if (!jarg2) {
+    SWIG_CSharpSetPendingExceptionArgument(SWIG_CSharpArgumentNullException, "null string", 0);
+    return ;
+  }
+  pj::string arg2_str(jarg2);
+  arg2 = &arg2_str; 
+  if (arg1) (arg1)->CaListPath = *arg2;
+}
+
+
+SWIGEXPORT const char * SWIGSTDCALL CSharp_libpjsua2fmaui_TlsConfig_CaListPath_get___(void * jarg1) {
+  const char * jresult = 0 ;
+  pj::TlsConfig *arg1 = 0 ;
+  pj::string *result = 0 ;
+  
+  arg1 = (pj::TlsConfig *)jarg1; 
+  result = (pj::string *) & ((arg1)->CaListPath);
   jresult = SWIG_csharp_string_callback(result->c_str()); 
   return jresult;
 }
@@ -8867,6 +8938,28 @@ SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_TlsConfig_verifyServer
   arg1 = (pj::TlsConfig *)jarg1; 
   result = (bool) ((arg1)->verifyServer);
   jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_TlsConfig_certNameMatchFlags_set___(void * jarg1, unsigned int jarg2) {
+  pj::TlsConfig *arg1 = 0 ;
+  unsigned int arg2 ;
+  
+  arg1 = (pj::TlsConfig *)jarg1; 
+  arg2 = (unsigned int)jarg2; 
+  if (arg1) (arg1)->certNameMatchFlags = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_TlsConfig_certNameMatchFlags_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::TlsConfig *arg1 = 0 ;
+  unsigned int result;
+  
+  arg1 = (pj::TlsConfig *)jarg1; 
+  result = (unsigned int) ((arg1)->certNameMatchFlags);
+  jresult = (unsigned int)result; 
   return jresult;
 }
 
@@ -21986,6 +22079,14 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AudioMediaPort_onFrameReceived
 }
 
 
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AudioMediaPort_detachCallbacks___(void * jarg1) {
+  pj::AudioMediaPort *arg1 = 0 ;
+  
+  arg1 = (pj::AudioMediaPort *)jarg1; 
+  (arg1)->detachCallbacks();
+}
+
+
 SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AudioMediaPort_director_connect___(void *objarg, SwigDirector_AudioMediaPort::SWIG_Callback0_t callback0, SwigDirector_AudioMediaPort::SWIG_Callback1_t callback1) {
   pj::AudioMediaPort *obj = (pj::AudioMediaPort *)objarg;
   SwigDirector_AudioMediaPort *director = static_cast<SwigDirector_AudioMediaPort *>(obj);
@@ -23545,6 +23646,25 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AudDevManager_setNullDev___(vo
   arg1 = (pj::AudDevManager *)jarg1; 
   try {
     (arg1)->setNullDev();
+  } catch(pj::Error &_e) {
+    {
+      SWIG_CSharpSetPendingException(SWIG_CSharpApplicationException, 
+        (std::string("C++ pj::Error:\n") + (&_e)->info(true).c_str()).c_str());
+      
+      return ;
+    }
+  }
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AudDevManager_setNullDev2___(void * jarg1, unsigned int jarg2) {
+  pj::AudDevManager *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::AudDevManager *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  try {
+    (arg1)->setNullDev2(arg2);
   } catch(pj::Error &_e) {
     {
       SWIG_CSharpSetPendingException(SWIG_CSharpApplicationException, 
@@ -29490,6 +29610,28 @@ SWIGEXPORT int SWIGSTDCALL CSharp_libpjsua2fmaui_AccountSipConfig_ipv6Use_get___
 }
 
 
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AccountSipConfig_serverAffinity_set___(void * jarg1, int jarg2) {
+  pj::AccountSipConfig *arg1 = 0 ;
+  pjsua_server_affinity_mode arg2 ;
+  
+  arg1 = (pj::AccountSipConfig *)jarg1; 
+  arg2 = (pjsua_server_affinity_mode)jarg2; 
+  if (arg1) (arg1)->serverAffinity = arg2;
+}
+
+
+SWIGEXPORT int SWIGSTDCALL CSharp_libpjsua2fmaui_AccountSipConfig_serverAffinity_get___(void * jarg1) {
+  int jresult = 0 ;
+  pj::AccountSipConfig *arg1 = 0 ;
+  pjsua_server_affinity_mode result;
+  
+  arg1 = (pj::AccountSipConfig *)jarg1; 
+  result = (pjsua_server_affinity_mode) ((arg1)->serverAffinity);
+  jresult = (int)result; 
+  return jresult;
+}
+
+
 SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AccountSipConfig_useSharedAuth_set___(void * jarg1, unsigned int jarg2) {
   pj::AccountSipConfig *arg1 = 0 ;
   bool arg2 ;
@@ -29686,6 +29828,50 @@ SWIGEXPORT int SWIGSTDCALL CSharp_libpjsua2fmaui_AccountCallConfig_siprecUse_get
 }
 
 
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AccountCallConfig_siprecRequireLabel_set___(void * jarg1, unsigned int jarg2) {
+  pj::AccountCallConfig *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::AccountCallConfig *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->siprecRequireLabel = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_AccountCallConfig_siprecRequireLabel_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::AccountCallConfig *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::AccountCallConfig *)jarg1; 
+  result = (bool) ((arg1)->siprecRequireLabel);
+  jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AccountCallConfig_siprecRequireMetadata_set___(void * jarg1, unsigned int jarg2) {
+  pj::AccountCallConfig *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::AccountCallConfig *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->siprecRequireMetadata = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_AccountCallConfig_siprecRequireMetadata_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::AccountCallConfig *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::AccountCallConfig *)jarg1; 
+  result = (bool) ((arg1)->siprecRequireMetadata);
+  jresult = result; 
+  return jresult;
+}
+
+
 SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AccountCallConfig_timerMinSESec_set___(void * jarg1, unsigned int jarg2) {
   pj::AccountCallConfig *arg1 = 0 ;
   unsigned int arg2 ;
@@ -29726,6 +29912,28 @@ SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_AccountCallConfig_time
   arg1 = (pj::AccountCallConfig *)jarg1; 
   result = (unsigned int) ((arg1)->timerSessExpiresSec);
   jresult = (unsigned int)result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AccountCallConfig_mediaAppManaged_set___(void * jarg1, unsigned int jarg2) {
+  pj::AccountCallConfig *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::AccountCallConfig *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->mediaAppManaged = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_AccountCallConfig_mediaAppManaged_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::AccountCallConfig *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::AccountCallConfig *)jarg1; 
+  result = (bool) ((arg1)->mediaAppManaged);
+  jresult = result; 
   return jresult;
 }
 
@@ -30554,6 +30762,28 @@ SWIGEXPORT const char * SWIGSTDCALL CSharp_libpjsua2fmaui_AccountNatConfig_turnP
   arg1 = (pj::AccountNatConfig *)jarg1; 
   result = (pj::string *) & ((arg1)->turnPassword);
   jresult = SWIG_csharp_string_callback(result->c_str()); 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AccountNatConfig_turnTlsConfig_set___(void * jarg1, void * jarg2) {
+  pj::AccountNatConfig *arg1 = 0 ;
+  pj::TlsConfig *arg2 = 0 ;
+  
+  arg1 = (pj::AccountNatConfig *)jarg1; 
+  arg2 = (pj::TlsConfig *)jarg2; 
+  if (arg1) (arg1)->turnTlsConfig = *arg2;
+}
+
+
+SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_AccountNatConfig_turnTlsConfig_get___(void * jarg1) {
+  void * jresult = 0 ;
+  pj::AccountNatConfig *arg1 = 0 ;
+  pj::TlsConfig *result = 0 ;
+  
+  arg1 = (pj::AccountNatConfig *)jarg1; 
+  result = (pj::TlsConfig *)& ((arg1)->turnTlsConfig);
+  jresult = (void *)result; 
   return jresult;
 }
 
@@ -31548,6 +31778,28 @@ SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_AccountMediaConfig_rtc
   
   arg1 = (pj::AccountMediaConfig *)jarg1; 
   result = (bool) ((arg1)->rtcpMuxEnabled);
+  jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_AccountMediaConfig_preserveConfSlot_set___(void * jarg1, unsigned int jarg2) {
+  pj::AccountMediaConfig *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::AccountMediaConfig *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->preserveConfSlot = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_AccountMediaConfig_preserveConfSlot_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::AccountMediaConfig *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::AccountMediaConfig *)jarg1; 
+  result = (bool) ((arg1)->preserveConfSlot);
   jresult = result; 
   return jresult;
 }
@@ -34738,6 +34990,47 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Account_setTransport___(void *
   arg2 = (pj::TransportId)jarg2; 
   try {
     (arg1)->setTransport(arg2);
+  } catch(pj::Error &_e) {
+    {
+      SWIG_CSharpSetPendingException(SWIG_CSharpApplicationException, 
+        (std::string("C++ pj::Error:\n") + (&_e)->info(true).c_str()).c_str());
+      
+      return ;
+    }
+  }
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Account_refreshTransport___(void * jarg1) {
+  pj::Account *arg1 = 0 ;
+  
+  arg1 = (pj::Account *)jarg1; 
+  try {
+    (arg1)->refreshTransport();
+  } catch(pj::Error &_e) {
+    {
+      SWIG_CSharpSetPendingException(SWIG_CSharpApplicationException, 
+        (std::string("C++ pj::Error:\n") + (&_e)->info(true).c_str()).c_str());
+      
+      return ;
+    }
+  }
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Account_setAffinityAddr___(void * jarg1, const char * jarg2) {
+  pj::Account *arg1 = 0 ;
+  pj::SocketAddress *arg2 = 0 ;
+  
+  arg1 = (pj::Account *)jarg1; 
+  if (!jarg2) {
+    SWIG_CSharpSetPendingExceptionArgument(SWIG_CSharpArgumentNullException, "null string", 0);
+    return ;
+  }
+  pj::SocketAddress arg2_str(jarg2);
+  arg2 = &arg2_str; 
+  try {
+    (arg1)->setAffinityAddr((pj::SocketAddress const &)*arg2);
   } catch(pj::Error &_e) {
     {
       SWIG_CSharpSetPendingException(SWIG_CSharpApplicationException, 
@@ -38002,6 +38295,68 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_delete_OnCallTsxStateParam___(
 }
 
 
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallTsxTerminateSessionParam_e_set___(void * jarg1, void * jarg2) {
+  pj::OnCallTsxTerminateSessionParam *arg1 = 0 ;
+  pj::SipEvent *arg2 = 0 ;
+  
+  arg1 = (pj::OnCallTsxTerminateSessionParam *)jarg1; 
+  arg2 = (pj::SipEvent *)jarg2; 
+  if (arg1) (arg1)->e = *arg2;
+}
+
+
+SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallTsxTerminateSessionParam_e_get___(void * jarg1) {
+  void * jresult = 0 ;
+  pj::OnCallTsxTerminateSessionParam *arg1 = 0 ;
+  pj::SipEvent *result = 0 ;
+  
+  arg1 = (pj::OnCallTsxTerminateSessionParam *)jarg1; 
+  result = (pj::SipEvent *)& ((arg1)->e);
+  jresult = (void *)result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallTsxTerminateSessionParam_suppressTermination_set___(void * jarg1, unsigned int jarg2) {
+  pj::OnCallTsxTerminateSessionParam *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::OnCallTsxTerminateSessionParam *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->suppressTermination = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallTsxTerminateSessionParam_suppressTermination_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::OnCallTsxTerminateSessionParam *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::OnCallTsxTerminateSessionParam *)jarg1; 
+  result = (bool) ((arg1)->suppressTermination);
+  jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_new_OnCallTsxTerminateSessionParam___() {
+  void * jresult = 0 ;
+  pj::OnCallTsxTerminateSessionParam *result = 0 ;
+  
+  result = (pj::OnCallTsxTerminateSessionParam *)new pj::OnCallTsxTerminateSessionParam();
+  jresult = (void *)result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_delete_OnCallTsxTerminateSessionParam___(void * jarg1) {
+  pj::OnCallTsxTerminateSessionParam *arg1 = 0 ;
+  
+  arg1 = (pj::OnCallTsxTerminateSessionParam *)jarg1; 
+  delete arg1;
+}
+
+
 SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_new_OnCallMediaStateParam___() {
   void * jresult = 0 ;
   pj::OnCallMediaStateParam *result = 0 ;
@@ -38078,6 +38433,90 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_delete_OnCallSdpCreatedParam__
   pj::OnCallSdpCreatedParam *arg1 = 0 ;
   
   arg1 = (pj::OnCallSdpCreatedParam *)jarg1; 
+  delete arg1;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallSendAckParam_rdata_set___(void * jarg1, void * jarg2) {
+  pj::OnCallSendAckParam *arg1 = 0 ;
+  pj::SipRxData *arg2 = 0 ;
+  
+  arg1 = (pj::OnCallSendAckParam *)jarg1; 
+  arg2 = (pj::SipRxData *)jarg2; 
+  if (arg1) (arg1)->rdata = *arg2;
+}
+
+
+SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallSendAckParam_rdata_get___(void * jarg1) {
+  void * jresult = 0 ;
+  pj::OnCallSendAckParam *arg1 = 0 ;
+  pj::SipRxData *result = 0 ;
+  
+  arg1 = (pj::OnCallSendAckParam *)jarg1; 
+  result = (pj::SipRxData *)& ((arg1)->rdata);
+  jresult = (void *)result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallSendAckParam_suppressSendAck_set___(void * jarg1, unsigned int jarg2) {
+  pj::OnCallSendAckParam *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::OnCallSendAckParam *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->suppressSendAck = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallSendAckParam_suppressSendAck_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::OnCallSendAckParam *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::OnCallSendAckParam *)jarg1; 
+  result = (bool) ((arg1)->suppressSendAck);
+  jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallSendAckParam_cseq_set___(void * jarg1, int jarg2) {
+  pj::OnCallSendAckParam *arg1 = 0 ;
+  pj_int32_t arg2 ;
+  
+  arg1 = (pj::OnCallSendAckParam *)jarg1; 
+  arg2 = (pj_int32_t)jarg2; 
+  if (arg1) (arg1)->cseq = arg2;
+}
+
+
+SWIGEXPORT int SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallSendAckParam_cseq_get___(void * jarg1) {
+  int jresult = 0 ;
+  pj::OnCallSendAckParam *arg1 = 0 ;
+  pj_int32_t result;
+  
+  arg1 = (pj::OnCallSendAckParam *)jarg1; 
+  result = (pj_int32_t) ((arg1)->cseq);
+  jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_new_OnCallSendAckParam___() {
+  void * jresult = 0 ;
+  pj::OnCallSendAckParam *result = 0 ;
+  
+  result = (pj::OnCallSendAckParam *)new pj::OnCallSendAckParam();
+  jresult = (void *)result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_delete_OnCallSendAckParam___(void * jarg1) {
+  pj::OnCallSendAckParam *arg1 = 0 ;
+  
+  arg1 = (pj::OnCallSendAckParam *)jarg1; 
   delete arg1;
 }
 
@@ -38383,6 +38822,28 @@ SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_OnDtmfDigitParam_durat
 }
 
 
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_OnDtmfDigitParam_medIdx_set___(void * jarg1, int jarg2) {
+  pj::OnDtmfDigitParam *arg1 = 0 ;
+  int arg2 ;
+  
+  arg1 = (pj::OnDtmfDigitParam *)jarg1; 
+  arg2 = (int)jarg2; 
+  if (arg1) (arg1)->medIdx = arg2;
+}
+
+
+SWIGEXPORT int SWIGSTDCALL CSharp_libpjsua2fmaui_OnDtmfDigitParam_medIdx_get___(void * jarg1) {
+  int jresult = 0 ;
+  pj::OnDtmfDigitParam *arg1 = 0 ;
+  int result;
+  
+  arg1 = (pj::OnDtmfDigitParam *)jarg1; 
+  result = (int) ((arg1)->medIdx);
+  jresult = result; 
+  return jresult;
+}
+
+
 SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_new_OnDtmfDigitParam___() {
   void * jresult = 0 ;
   pj::OnDtmfDigitParam *result = 0 ;
@@ -38516,6 +38977,28 @@ SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_OnDtmfEventParam_flags
 }
 
 
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_OnDtmfEventParam_medIdx_set___(void * jarg1, int jarg2) {
+  pj::OnDtmfEventParam *arg1 = 0 ;
+  int arg2 ;
+  
+  arg1 = (pj::OnDtmfEventParam *)jarg1; 
+  arg2 = (int)jarg2; 
+  if (arg1) (arg1)->medIdx = arg2;
+}
+
+
+SWIGEXPORT int SWIGSTDCALL CSharp_libpjsua2fmaui_OnDtmfEventParam_medIdx_get___(void * jarg1) {
+  int jresult = 0 ;
+  pj::OnDtmfEventParam *arg1 = 0 ;
+  int result;
+  
+  arg1 = (pj::OnDtmfEventParam *)jarg1; 
+  result = (int) ((arg1)->medIdx);
+  jresult = result; 
+  return jresult;
+}
+
+
 SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_new_OnDtmfEventParam___() {
   void * jresult = 0 ;
   pj::OnDtmfEventParam *result = 0 ;
@@ -38601,6 +39084,28 @@ SWIGEXPORT const char * SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallRxTextParam_text
   arg1 = (pj::OnCallRxTextParam *)jarg1; 
   result = (pj::string *) & ((arg1)->text);
   jresult = SWIG_csharp_string_callback(result->c_str()); 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallRxTextParam_medIdx_set___(void * jarg1, int jarg2) {
+  pj::OnCallRxTextParam *arg1 = 0 ;
+  int arg2 ;
+  
+  arg1 = (pj::OnCallRxTextParam *)jarg1; 
+  arg2 = (int)jarg2; 
+  if (arg1) (arg1)->medIdx = arg2;
+}
+
+
+SWIGEXPORT int SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallRxTextParam_medIdx_get___(void * jarg1) {
+  int jresult = 0 ;
+  pj::OnCallRxTextParam *arg1 = 0 ;
+  int result;
+  
+  arg1 = (pj::OnCallRxTextParam *)jarg1; 
+  result = (int) ((arg1)->medIdx);
+  jresult = result; 
   return jresult;
 }
 
@@ -39057,6 +39562,28 @@ SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallRxOfferParam_offer_get
   
   arg1 = (pj::OnCallRxOfferParam *)jarg1; 
   result = (pj::SdpSession *)& ((arg1)->offer);
+  jresult = (void *)result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallRxOfferParam_answer_set___(void * jarg1, void * jarg2) {
+  pj::OnCallRxOfferParam *arg1 = 0 ;
+  pj::SdpSession *arg2 = 0 ;
+  
+  arg1 = (pj::OnCallRxOfferParam *)jarg1; 
+  arg2 = (pj::SdpSession *)jarg2; 
+  if (arg1) (arg1)->answer = *arg2;
+}
+
+
+SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_OnCallRxOfferParam_answer_get___(void * jarg1) {
+  void * jresult = 0 ;
+  pj::OnCallRxOfferParam *arg1 = 0 ;
+  pj::SdpSession *result = 0 ;
+  
+  arg1 = (pj::OnCallRxOfferParam *)jarg1; 
+  result = (pj::SdpSession *)& ((arg1)->answer);
   jresult = (void *)result; 
   return jresult;
 }
@@ -40526,6 +41053,50 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_hangup___(void * jarg1, v
 }
 
 
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_sendAck__SWIG_0___(void * jarg1, int jarg2, void * jarg3) {
+  pj::Call *arg1 = 0 ;
+  int arg2 ;
+  pj::SdpSession *arg3 = 0 ;
+  
+  arg1 = (pj::Call *)jarg1; 
+  arg2 = (int)jarg2; 
+  arg3 = (pj::SdpSession *)jarg3;
+  if (!arg3) {
+    SWIG_CSharpSetPendingExceptionArgument(SWIG_CSharpArgumentNullException, "pj::SdpSession const & is null", 0);
+    return ;
+  } 
+  try {
+    (arg1)->sendAck(arg2,(pj::SdpSession const &)*arg3);
+  } catch(pj::Error &_e) {
+    {
+      SWIG_CSharpSetPendingException(SWIG_CSharpApplicationException, 
+        (std::string("C++ pj::Error:\n") + (&_e)->info(true).c_str()).c_str());
+      
+      return ;
+    }
+  }
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_sendAck__SWIG_1___(void * jarg1, int jarg2) {
+  pj::Call *arg1 = 0 ;
+  int arg2 ;
+  
+  arg1 = (pj::Call *)jarg1; 
+  arg2 = (int)jarg2; 
+  try {
+    (arg1)->sendAck(arg2);
+  } catch(pj::Error &_e) {
+    {
+      SWIG_CSharpSetPendingException(SWIG_CSharpApplicationException, 
+        (std::string("C++ pj::Error:\n") + (&_e)->info(true).c_str()).c_str());
+      
+      return ;
+    }
+  }
+}
+
+
 SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_setHold___(void * jarg1, void * jarg2) {
   pj::Call *arg1 = 0 ;
   pj::CallOpParam *arg2 = 0 ;
@@ -41097,6 +41668,34 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_onCallTsxStateSwigExplici
 }
 
 
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_onCallTsxTerminateSession___(void * jarg1, void * jarg2) {
+  pj::Call *arg1 = 0 ;
+  pj::OnCallTsxTerminateSessionParam *arg2 = 0 ;
+  
+  arg1 = (pj::Call *)jarg1; 
+  arg2 = (pj::OnCallTsxTerminateSessionParam *)jarg2;
+  if (!arg2) {
+    SWIG_CSharpSetPendingExceptionArgument(SWIG_CSharpArgumentNullException, "pj::OnCallTsxTerminateSessionParam & is null", 0);
+    return ;
+  } 
+  (arg1)->onCallTsxTerminateSession(*arg2);
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_onCallTsxTerminateSessionSwigExplicitCall___(void * jarg1, void * jarg2) {
+  pj::Call *arg1 = 0 ;
+  pj::OnCallTsxTerminateSessionParam *arg2 = 0 ;
+  
+  arg1 = (pj::Call *)jarg1; 
+  arg2 = (pj::OnCallTsxTerminateSessionParam *)jarg2;
+  if (!arg2) {
+    SWIG_CSharpSetPendingExceptionArgument(SWIG_CSharpArgumentNullException, "pj::OnCallTsxTerminateSessionParam & is null", 0);
+    return ;
+  } 
+  (arg1)->pj::Call::onCallTsxTerminateSession(*arg2);
+}
+
+
 SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_onCallMediaState___(void * jarg1, void * jarg2) {
   pj::Call *arg1 = 0 ;
   pj::OnCallMediaStateParam *arg2 = 0 ;
@@ -41150,6 +41749,34 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_onCallSdpCreatedSwigExpli
     return ;
   } 
   (arg1)->pj::Call::onCallSdpCreated(*arg2);
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_onCallSendAck___(void * jarg1, void * jarg2) {
+  pj::Call *arg1 = 0 ;
+  pj::OnCallSendAckParam *arg2 = 0 ;
+  
+  arg1 = (pj::Call *)jarg1; 
+  arg2 = (pj::OnCallSendAckParam *)jarg2;
+  if (!arg2) {
+    SWIG_CSharpSetPendingExceptionArgument(SWIG_CSharpArgumentNullException, "pj::OnCallSendAckParam & is null", 0);
+    return ;
+  } 
+  (arg1)->onCallSendAck(*arg2);
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_onCallSendAckSwigExplicitCall___(void * jarg1, void * jarg2) {
+  pj::Call *arg1 = 0 ;
+  pj::OnCallSendAckParam *arg2 = 0 ;
+  
+  arg1 = (pj::Call *)jarg1; 
+  arg2 = (pj::OnCallSendAckParam *)jarg2;
+  if (!arg2) {
+    SWIG_CSharpSetPendingExceptionArgument(SWIG_CSharpArgumentNullException, "pj::OnCallSendAckParam & is null", 0);
+    return ;
+  } 
+  (arg1)->pj::Call::onCallSendAck(*arg2);
 }
 
 
@@ -41749,10 +42376,10 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_onCreateMediaTransportSrt
 }
 
 
-SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_director_connect___(void *objarg, SwigDirector_Call::SWIG_Callback0_t callback0, SwigDirector_Call::SWIG_Callback1_t callback1, SwigDirector_Call::SWIG_Callback2_t callback2, SwigDirector_Call::SWIG_Callback3_t callback3, SwigDirector_Call::SWIG_Callback4_t callback4, SwigDirector_Call::SWIG_Callback5_t callback5, SwigDirector_Call::SWIG_Callback6_t callback6, SwigDirector_Call::SWIG_Callback7_t callback7, SwigDirector_Call::SWIG_Callback8_t callback8, SwigDirector_Call::SWIG_Callback9_t callback9, SwigDirector_Call::SWIG_Callback10_t callback10, SwigDirector_Call::SWIG_Callback11_t callback11, SwigDirector_Call::SWIG_Callback12_t callback12, SwigDirector_Call::SWIG_Callback13_t callback13, SwigDirector_Call::SWIG_Callback14_t callback14, SwigDirector_Call::SWIG_Callback15_t callback15, SwigDirector_Call::SWIG_Callback16_t callback16, SwigDirector_Call::SWIG_Callback17_t callback17, SwigDirector_Call::SWIG_Callback18_t callback18, SwigDirector_Call::SWIG_Callback19_t callback19, SwigDirector_Call::SWIG_Callback20_t callback20, SwigDirector_Call::SWIG_Callback21_t callback21, SwigDirector_Call::SWIG_Callback22_t callback22, SwigDirector_Call::SWIG_Callback23_t callback23, SwigDirector_Call::SWIG_Callback24_t callback24) {
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Call_director_connect___(void *objarg, SwigDirector_Call::SWIG_Callback0_t callback0, SwigDirector_Call::SWIG_Callback1_t callback1, SwigDirector_Call::SWIG_Callback2_t callback2, SwigDirector_Call::SWIG_Callback3_t callback3, SwigDirector_Call::SWIG_Callback4_t callback4, SwigDirector_Call::SWIG_Callback5_t callback5, SwigDirector_Call::SWIG_Callback6_t callback6, SwigDirector_Call::SWIG_Callback7_t callback7, SwigDirector_Call::SWIG_Callback8_t callback8, SwigDirector_Call::SWIG_Callback9_t callback9, SwigDirector_Call::SWIG_Callback10_t callback10, SwigDirector_Call::SWIG_Callback11_t callback11, SwigDirector_Call::SWIG_Callback12_t callback12, SwigDirector_Call::SWIG_Callback13_t callback13, SwigDirector_Call::SWIG_Callback14_t callback14, SwigDirector_Call::SWIG_Callback15_t callback15, SwigDirector_Call::SWIG_Callback16_t callback16, SwigDirector_Call::SWIG_Callback17_t callback17, SwigDirector_Call::SWIG_Callback18_t callback18, SwigDirector_Call::SWIG_Callback19_t callback19, SwigDirector_Call::SWIG_Callback20_t callback20, SwigDirector_Call::SWIG_Callback21_t callback21, SwigDirector_Call::SWIG_Callback22_t callback22, SwigDirector_Call::SWIG_Callback23_t callback23, SwigDirector_Call::SWIG_Callback24_t callback24, SwigDirector_Call::SWIG_Callback25_t callback25, SwigDirector_Call::SWIG_Callback26_t callback26) {
   pj::Call *obj = (pj::Call *)objarg;
   SwigDirector_Call *director = static_cast<SwigDirector_Call *>(obj);
-  director->swig_connect_director(callback0, callback1, callback2, callback3, callback4, callback5, callback6, callback7, callback8, callback9, callback10, callback11, callback12, callback13, callback14, callback15, callback16, callback17, callback18, callback19, callback20, callback21, callback22, callback23, callback24);
+  director->swig_connect_director(callback0, callback1, callback2, callback3, callback4, callback5, callback6, callback7, callback8, callback9, callback10, callback11, callback12, callback13, callback14, callback15, callback16, callback17, callback18, callback19, callback20, callback21, callback22, callback23, callback24, callback25, callback26);
 }
 
 
@@ -45337,6 +45964,116 @@ SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_noRefersub_ge
 }
 
 
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_accServerAffinityDefault_set___(void * jarg1, unsigned int jarg2) {
+  pj::UaConfig *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->accServerAffinityDefault = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_accServerAffinityDefault_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::UaConfig *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  result = (bool) ((arg1)->accServerAffinityDefault);
+  jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_serverFailover_set___(void * jarg1, unsigned int jarg2) {
+  pj::UaConfig *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->serverFailover = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_serverFailover_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::UaConfig *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  result = (bool) ((arg1)->serverFailover);
+  jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_resolverFallback_set___(void * jarg1, unsigned int jarg2) {
+  pj::UaConfig *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->resolverFallback = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_resolverFallback_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::UaConfig *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  result = (bool) ((arg1)->resolverFallback);
+  jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_enableCallSendAckCallback_set___(void * jarg1, unsigned int jarg2) {
+  pj::UaConfig *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->enableCallSendAckCallback = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_enableCallSendAckCallback_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::UaConfig *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  result = (bool) ((arg1)->enableCallSendAckCallback);
+  jresult = result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_notifyOfferlessReinvite_set___(void * jarg1, unsigned int jarg2) {
+  pj::UaConfig *arg1 = 0 ;
+  bool arg2 ;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  arg2 = jarg2 ? true : false; 
+  if (arg1) (arg1)->notifyOfferlessReinvite = arg2;
+}
+
+
+SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_UaConfig_notifyOfferlessReinvite_get___(void * jarg1) {
+  unsigned int jresult = 0 ;
+  pj::UaConfig *arg1 = 0 ;
+  bool result;
+  
+  arg1 = (pj::UaConfig *)jarg1; 
+  result = (bool) ((arg1)->notifyOfferlessReinvite);
+  jresult = result; 
+  return jresult;
+}
+
+
 SWIGEXPORT void * SWIGSTDCALL CSharp_libpjsua2fmaui_new_UaConfig___() {
   void * jresult = 0 ;
   pj::UaConfig *result = 0 ;
@@ -45929,6 +46666,28 @@ SWIGEXPORT unsigned int SWIGSTDCALL CSharp_libpjsua2fmaui_MediaConfig_confThread
   arg1 = (pj::MediaConfig *)jarg1; 
   result = (unsigned int) ((arg1)->confThreads);
   jresult = (unsigned int)result; 
+  return jresult;
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_MediaConfig_confThreadPrio_set___(void * jarg1, int jarg2) {
+  pj::MediaConfig *arg1 = 0 ;
+  int arg2 ;
+  
+  arg1 = (pj::MediaConfig *)jarg1; 
+  arg2 = (int)jarg2; 
+  if (arg1) (arg1)->confThreadPrio = arg2;
+}
+
+
+SWIGEXPORT int SWIGSTDCALL CSharp_libpjsua2fmaui_MediaConfig_confThreadPrio_get___(void * jarg1) {
+  int jresult = 0 ;
+  pj::MediaConfig *arg1 = 0 ;
+  int result;
+  
+  arg1 = (pj::MediaConfig *)jarg1; 
+  result = (int) ((arg1)->confThreadPrio);
+  jresult = result; 
   return jresult;
 }
 
@@ -46967,6 +47726,29 @@ SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Endpoint_natUpdateStunServers_
   arg3 = jarg3 ? true : false; 
   try {
     (arg1)->natUpdateStunServers((pj::StringVector const &)*arg2,arg3);
+  } catch(pj::Error &_e) {
+    {
+      SWIG_CSharpSetPendingException(SWIG_CSharpApplicationException, 
+        (std::string("C++ pj::Error:\n") + (&_e)->info(true).c_str()).c_str());
+      
+      return ;
+    }
+  }
+}
+
+
+SWIGEXPORT void SWIGSTDCALL CSharp_libpjsua2fmaui_Endpoint_updateNameservers___(void * jarg1, void * jarg2) {
+  pj::Endpoint *arg1 = 0 ;
+  pj::StringVector *arg2 = 0 ;
+  
+  arg1 = (pj::Endpoint *)jarg1; 
+  arg2 = (pj::StringVector *)jarg2;
+  if (!arg2) {
+    SWIG_CSharpSetPendingExceptionArgument(SWIG_CSharpArgumentNullException, "pj::StringVector const & is null", 0);
+    return ;
+  } 
+  try {
+    (arg1)->updateNameservers((pj::StringVector const &)*arg2);
   } catch(pj::Error &_e) {
     {
       SWIG_CSharpSetPendingException(SWIG_CSharpApplicationException, 

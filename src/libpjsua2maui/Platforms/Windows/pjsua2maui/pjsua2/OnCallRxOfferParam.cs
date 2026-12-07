@@ -70,6 +70,22 @@ public class OnCallRxOfferParam : global::System.IDisposable {
     } 
   }
 
+  /// SDP answer for application-managed calls only
+  /// (PJSUA_CALL_MEDIA_APP_MANAGED). Set #SdpSession::wholeSdp to answer
+  /// the offer synchronously. Leave empty for ordinary calls, which use
+  /// pjsua's generated answer. On ordinary calls this field is ignored
+  /// with a warning.
+  public SdpSession answer {
+    set {
+      pjsua2PINVOKE.OnCallRxOfferParam_answer_set(swigCPtr, SdpSession.getCPtr(value));
+    } 
+    get {
+      global::System.IntPtr cPtr = pjsua2PINVOKE.OnCallRxOfferParam_answer_get(swigCPtr);
+      SdpSession ret = (cPtr == global::System.IntPtr.Zero) ? null : new SdpSession(cPtr, false);
+      return ret;
+    } 
+  }
+
   /// Status code to be returned for answering the offer. On input,
   /// it contains status code PJSIP_SC_OK (200). Currently, valid values are only
   /// PJSIP_SC_OK (200) and PJSIP_SC_NOT_ACCEPTABLE_HERE (488).

@@ -101,6 +101,44 @@ public class AccountCallConfig : PersistentObject {
     } 
   }
 
+  /// Specify whether SIPREC label attributes ('a=label') are required
+  /// in incoming INVITE requests.
+  /// When set to true, SIPREC INVITEs without the label attribute in
+  /// all media streams will be rejected with 400 Bad Request. This enforces
+  /// RFC 7866 compliance for proper metadata correlation.
+  /// When set to false (default), the SRS will accept SIPREC INVITEs
+  /// even without labels for better interoperability. Missing labels will
+  /// be logged as warnings for debugging purposes.
+  /// Default: false (allow for interoperability)
+  public bool siprecRequireLabel {
+    set {
+      pjsua2PINVOKE.AccountCallConfig_siprecRequireLabel_set(swigCPtr, value);
+    } 
+    get {
+      bool ret = pjsua2PINVOKE.AccountCallConfig_siprecRequireLabel_get(swigCPtr);
+      return ret;
+    } 
+  }
+
+  /// Specify whether SIPREC rs-metadata documents are required
+  /// in incoming INVITE requests.
+  /// When set to true, SIPREC INVITEs without rs-metadata documents
+  /// will be rejected with 400 Bad Request. This enforces strict RFC 7866
+  /// compliance for complete recording session metadata.
+  /// When set to false (default), the SRS will accept SIPREC INVITEs
+  /// even without rs-metadata for better interoperability. Missing metadata
+  /// will be logged as warnings for debugging purposes.
+  /// Default: false (allow for interoperability)
+  public bool siprecRequireMetadata {
+    set {
+      pjsua2PINVOKE.AccountCallConfig_siprecRequireMetadata_set(swigCPtr, value);
+    } 
+    get {
+      bool ret = pjsua2PINVOKE.AccountCallConfig_siprecRequireMetadata_get(swigCPtr);
+      return ret;
+    } 
+  }
+
   /// Specify minimum Session Timer expiration period, in seconds.
   /// Must not be lower than 90. Default is 90.
   public uint timerMinSESec {
@@ -121,6 +159,18 @@ public class AccountCallConfig : PersistentObject {
     } 
     get {
       uint ret = pjsua2PINVOKE.AccountCallConfig_timerSessExpiresSec_get(swigCPtr);
+      return ret;
+    } 
+  }
+
+  /// Make new calls on this account application-managed from creation.
+  /// Default: false.
+  public bool mediaAppManaged {
+    set {
+      pjsua2PINVOKE.AccountCallConfig_mediaAppManaged_set(swigCPtr, value);
+    } 
+    get {
+      bool ret = pjsua2PINVOKE.AccountCallConfig_mediaAppManaged_get(swigCPtr);
       return ret;
     } 
   }

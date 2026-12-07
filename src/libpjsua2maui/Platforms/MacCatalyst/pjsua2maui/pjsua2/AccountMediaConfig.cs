@@ -163,6 +163,23 @@ public class AccountMediaConfig : PersistentObject {
     } 
   }
 
+  /// Preserve the call's conference bridge slot (and its connections, mute,
+  /// and level settings) across media renegotiation. When enabled, if a
+  /// re-INVITE/UPDATE recreates the audio stream but keeps it as active
+  /// audio, the conference slot is re-used instead of being removed and
+  /// re-added, so the slot id and all its state survive. Media that is
+  /// removed, deactivated, or changes type is still removed normally.
+  /// Default: false
+  public bool preserveConfSlot {
+    set {
+      pjsua2PINVOKE.AccountMediaConfig_preserveConfSlot_set(swigCPtr, value);
+    } 
+    get {
+      bool ret = pjsua2PINVOKE.AccountMediaConfig_preserveConfSlot_get(swigCPtr);
+      return ret;
+    } 
+  }
+
   /// RTCP Feedback settings.
   public RtcpFbConfig rtcpFbConfig {
     set {

@@ -69,9 +69,17 @@ public class SslCertInfo : global::System.IDisposable {
     } 
   }
 
-  /// Serial number, array
-  ///                                                 of octets, first index
-  ///                                                 is MSB
+  /// Serial number, most
+  ///                                                 significant octet first,
+  ///                                                 right-aligned and padded
+  ///                                                 with leading zero octets.
+  ///                                                 A serial longer than 20
+  ///                                                 octets keeps its 20 most
+  ///                                                 significant octets. A
+  ///                                                 negative serial, which
+  ///                                                 RFC 5280 does not allow,
+  ///                                                 has a layout that depends
+  ///                                                 on the backend.
   public SWIGTYPE_p_unsigned_char serialNo {
     set {
       pjsua2PINVOKE.SslCertInfo_serialNo_set(swigCPtr, SWIGTYPE_p_unsigned_char.getCPtr(value));

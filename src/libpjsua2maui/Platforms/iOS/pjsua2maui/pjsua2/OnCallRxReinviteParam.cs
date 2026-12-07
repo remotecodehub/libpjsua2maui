@@ -58,7 +58,9 @@ public class OnCallRxReinviteParam : global::System.IDisposable {
     }
   }
 
-  /// The new offer received.
+  /// The new offer received. For a re-INVITE without SDP on an
+  /// application-managed call or when UaConfig::notifyOfferlessReinvite
+  /// is enabled, #SdpSession::wholeSdp is empty.
   public SdpSession offer {
     set {
       pjsua2PINVOKE.OnCallRxReinviteParam_offer_set(swigCPtr, SdpSession.getCPtr(value));
@@ -95,8 +97,11 @@ public class OnCallRxReinviteParam : global::System.IDisposable {
   }
 
   /// Status code to be returned for answering the offer. On input,
-  /// it contains status code PJSIP_SC_OK (200). Currently, valid values are only
-  /// PJSIP_SC_OK (200) and PJSIP_SC_NOT_ACCEPTABLE_HERE (488).
+  /// it contains status code PJSIP_SC_OK (200). For a re-INVITE containing
+  /// SDP, valid values are PJSIP_SC_OK (200) and
+  /// PJSIP_SC_NOT_ACCEPTABLE_HERE (488). For a synchronous offerless
+  /// re-INVITE, 2xx is treated as 200, 300-699 rejects the request, and
+  /// values outside 200-699 are changed to 500.
   public pjsip_status_code statusCode {
     set {
       pjsua2PINVOKE.OnCallRxReinviteParam_statusCode_set(swigCPtr, (int)value);

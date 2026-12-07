@@ -25,13 +25,18 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true       # Disable sending .NET CLI telemetry
   PJSIP_BUILD_OUT_PATH: ${{ github.workspace }}/outputs/pjsip-build-output
   SWIG_BUILD_OUT_PATH: ${{ github.workspace }}/outputs/swig-build-output    
-  PJSIP_VERSION: 2.17
+  PJSIP_VERSION: 2.18
   OPENSSL_VERSION: OpenSSL_1_1_1s
+  OPENSSL_SOURCE_VERSION: 1.1.1s
   OPENH264_VERSION: v2.3.0
   OPUS_VERSION: v1.4
   BCG729_VERSION: 1.1.1
-  MIN_MACOSX_VERSION: 15.0
-  SDKVERSION: 26.2
+  ANDROID_MIN_API: 28
+  ANDROID_TARGET_API: 28
+  ANDROID_NDK_VERSION: r28
+  OPENH264_ANDROID_NDK_VERSION: r28b
+  MIN_MACOSX_VERSION: 17.0
+  SDKVERSION: 27.2
   BUILD_TYPE: Release
   NUGET_ARTIFACTS: ${{ github.workspace }}/artifacts
   ARTIFACTS: D:/tmp/artifacts
@@ -41,8 +46,12 @@ env:
   SWIG_VERSION: 4.5.1
 jobs:
   bcg729-android:
-    name: bcg729 - android
+    name: bcg729 - android (${{ matrix.android_abi }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        android_abi: [armeabi-v7a, arm64-v8a, x86, x86_64]
     steps:
       - uses: actions/checkout@v7
       
@@ -51,7 +60,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/bcg729-output
-          key: bcg729-${{ env.BCG729_VERSION }}-android
+          key: bcg729-${{ env.BCG729_VERSION }}-android-${{ matrix.android_abi }}-min${{ env.ANDROID_MIN_API }}-target${{ env.ANDROID_TARGET_API }}-ndk${{ env.ANDROID_NDK_VERSION }}-${{ hashFiles('res/docker/bcg729/Dockerfile') }}
     
       - name: Create Output Directory
         if: steps.cache-libs.outputs.cache-hit != 'true'
@@ -64,22 +73,38 @@ jobs:
       - name: Build Docker Image
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
-          docker build -t bcg729-builder ${{ github.workspace }}/res/docker/bcg729
+          docker build \
+            --build-arg ANDROID_ABI=${{ matrix.android_abi }} \
+            --build-arg ANDROID_MIN_API=${{ env.ANDROID_MIN_API }} \
+            --build-arg ANDROID_TARGET_API=${{ env.ANDROID_TARGET_API }} \
+            --build-arg ANDROID_NDK_VERSION=${{ env.ANDROID_NDK_VERSION }} \
+            --build-arg BCG729_VERSION=${{ env.BCG729_VERSION }} \
+            -t bcg729-builder:${{ matrix.android_abi }} \
+            ${{ github.workspace }}/res/docker/bcg729
         
-      - name: Run Docker Container 
+      - name: Run Docker Container and Extract Artifacts
+        shell: bash
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
-          docker run --name bcg729-build bcg729-builder
-          
-      - name: Extract Artifacts from Container
-        if: steps.cache-libs.outputs.cache-hit != 'true'
+          set -euo pipefail
+          container="bcg729-build-${{ matrix.android_abi }}"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run --name "$container" "bcg729-builder:${{ matrix.android_abi }}"
+          docker cp "$container:/root/outputs/." "${GITHUB_WORKSPACE}/bcg729-output/"
+
+      - name: Validate BCG729 output
+        shell: bash
         run: |
-          docker cp bcg729-build:/root/outputs/libs ${{ github.workspace }}/bcg729-output
+          set -euo pipefail
+          test -d "bcg729-output/libs/${{ matrix.android_abi }}/include"
+          find "bcg729-output/libs/${{ matrix.android_abi }}/lib" -type f -name '*.a' -print -quit | grep -q .
+          test "$(find bcg729-output/libs -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+          test -d "bcg729-output/libs/${{ matrix.android_abi }}"
  
       - name: Upload bcg729 Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: bcg729-android
+          name: bcg729-android-${{ matrix.android_abi }}
           path: ./bcg729-output 
           overwrite: true
 
@@ -87,19 +112,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86_64, arm64, arm64s]
+        arch: [arm64, arm64s]
         include: 
           - lib_name: bcg729
-          - arch: x86_64
-            platform: iossimulator
-            os_platform: iPhoneSimulator
           - arch: arm64s
             platform: iossimulator
             os_platform: iPhoneSimulator
           - arch: arm64
             platform: ios
             os_platform: iPhoneOS
-    runs-on: macos-26
+    runs-on: xcode-27
     name: bcg729 - ios (${{ matrix.arch }}) 
     permissions:
       contents: write
@@ -119,12 +141,6 @@ jobs:
         cd ${{ github.workspace }}/lib/
         git clone --branch $BCG729_VERSION https://github.com/BelledonneCommunications/bcg729.git bcg729 
         
-    - name: Setup Xcode 26.4
-      uses: maxim-lobanov/setup-xcode@v1
-      if: steps.cache-libs.outputs.cache-hit != 'true'
-      with:
-        xcode-version: '26.3'
- 
     - name: Install deps
       if: steps.cache-libs.outputs.cache-hit != 'true'
       run: |
@@ -142,10 +158,6 @@ jobs:
         echo "-- Compiling for ${{ matrix.arch }}"
 
         case "${{ matrix.arch }}" in
-          x86_64)
-            os_platform="iPhoneSimulator"
-            cmake_arch="x86_64"
-            ;;
           arm64)
             os_platform="iPhoneOS"
             cmake_arch="arm64"
@@ -182,16 +194,15 @@ jobs:
       with:
         name: bcg729-${{ env.BCG729_VERSION }}-${{ matrix.os_platform }}${{ env.SDKVERSION }}-${{ matrix.arch }}.sdk
         path: ${{ github.workspace }}/${{ matrix.os_platform }}${{ env.MIN_IOS_VERSION }}-${{ matrix.arch }}.sdk
-        overwrite: true
-   
+        overwrite: true  
        
   bcg729-mac:
-    runs-on: macos-26
+    runs-on: xcode-27
     name: bcg729 - mac (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
-        arch: [arm64, x86_64]
+        arch: [arm64]
         include:
           - platform: MacOSX
           - lib_name: bcg729
@@ -209,11 +220,6 @@ jobs:
         run: |
           git clone --branch $BCG729_VERSION https://github.com/BelledonneCommunications/bcg729.git 
 
-      - name: Setup Xcode 26.3
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '26.3'
-  
       - name: Install deps
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
@@ -373,7 +379,11 @@ jobs:
         
   openh264-android:
     runs-on: ubuntu-latest
-    name: openh264 - android
+    name: openh264 - android (${{ matrix.android_abi }})
+    strategy:
+      fail-fast: false
+      matrix:
+        android_abi: [armeabi-v7a, arm64-v8a, x86, x86_64]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -383,7 +393,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/libopenh264-output
-          key: h264-${{ env.OPENH264_VERSION }}-android
+          key: h264-${{ env.OPENH264_VERSION }}-android-${{ matrix.android_abi }}-min${{ env.ANDROID_MIN_API }}-target${{ env.ANDROID_TARGET_API }}-ndk${{ env.OPENH264_ANDROID_NDK_VERSION }}-${{ hashFiles('res/docker/openh264/Dockerfile') }}
     
       - name: Create Output Directory
         run: mkdir -p ${{ github.workspace }}/libopenh264-output
@@ -396,22 +406,38 @@ jobs:
       - name: Build Docker Image
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
-          docker build -t openh264-builder ${{ github.workspace }}/res/docker/openh264
+          docker build \
+            --build-arg ANDROID_ABI=${{ matrix.android_abi }} \
+            --build-arg ANDROID_MIN_API=${{ env.ANDROID_MIN_API }} \
+            --build-arg ANDROID_TARGET_API=${{ env.ANDROID_TARGET_API }} \
+            --build-arg ANDROID_NDK_VERSION=${{ env.OPENH264_ANDROID_NDK_VERSION }} \
+            --build-arg OPENH264_VERSION=${{ env.OPENH264_VERSION }} \
+            -t openh264-builder:${{ matrix.android_abi }} \
+            ${{ github.workspace }}/res/docker/openh264
 
-      - name: Run Docker Container 
+      - name: Run Docker Container and Extract Artifacts
+        shell: bash
         if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: | 
-          docker run --name openh264-build openh264-builder
-          
-      - name: Extract Artifacts from Container
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: | 
-          docker cp openh264-build:/root/outputs/libs ${{ github.workspace }}/libopenh264-output
+        run: |
+          set -euo pipefail
+          container="openh264-build-${{ matrix.android_abi }}"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run --name "$container" "openh264-builder:${{ matrix.android_abi }}"
+          docker cp "$container:/root/outputs/." "${GITHUB_WORKSPACE}/libopenh264-output/"
+
+      - name: Validate OpenH264 output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "libopenh264-output/libs/${{ matrix.android_abi }}/lib/libopenh264.a"
+          test -d "libopenh264-output/libs/${{ matrix.android_abi }}/include"
+          test "$(find libopenh264-output/libs -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+          test -d "libopenh264-output/libs/${{ matrix.android_abi }}"
            
       - name: Upload OpenH264 Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: openh264-android
+          name: openh264-android-${{ matrix.android_abi }}
           path: ${{ github.workspace }}/libopenh264-output
           overwrite: true
 
@@ -419,7 +445,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86_64, arm64, arm64s]
+        arch: [arm64, arm64s]
         include:
           - arch: arm64
             resolved_arch: arm64
@@ -427,10 +453,7 @@ jobs:
           - arch: arm64s
             resolved_arch: arm64
             platform: iPhoneSimulator
-          - arch: x86_64
-            resolved_arch: x86_64
-            platform: iPhoneSimulator
-    runs-on: macos-26
+    runs-on: xcode-27
     name: openh264 - ios (${{ matrix.arch }})
     permissions:
       contents: write
@@ -454,12 +477,6 @@ jobs:
         cd ${{ github.workspace }}/lib
         git clone --branch v2.3.0 https://github.com/cisco/openh264.git
  
-    - name: Setup Xcode 26.3
-      uses: maxim-lobanov/setup-xcode@v1
-      with:
-        xcode-version: '26.3'
-      if: steps.cache-libs.outputs.cache-hit != 'true'
-        
     - name: Install deps
       run: |
         brew install nasm autoconf automake libtool 
@@ -475,12 +492,6 @@ jobs:
         h264_makefile_bak="Makefile.bak"
 
         case "${{ matrix.arch }}" in
-          x86_64)
-            platform="iPhoneSimulator"
-            sdk="iphonesimulator"
-            os="darwin"
-            version_min="-mios-simulator-version-min=${{ env.MIN_IOS_VERSION }}"
-            ;;
           arm64s)
             platform="iPhoneSimulator"
             sdk="iphonesimulator"
@@ -535,12 +546,12 @@ jobs:
         overwrite: true
  
   openh264-mac:
-    runs-on: macos-26
+    runs-on: xcode-27
     name: openh264 - mac (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
-        arch: [arm64, x86_64]
+        arch: [arm64]
         include:
           - platform: MacOSX
           - lib_name: h264
@@ -558,12 +569,6 @@ jobs:
         run: |
           git clone --branch v2.3.0 https://github.com/cisco/openh264.git
 
-      - name: Setup Xcode 26.3
-        uses: maxim-lobanov/setup-xcode@v1
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-        with:
-          xcode-version: '26.3'
-  
       - name: Install deps
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
@@ -751,11 +756,14 @@ jobs:
           name: openh264-win-${{ matrix.arch }}
           path: |
             install/openh264/${{ matrix.arch }}/**/*
-
-         
+      
   openssl-android:
     runs-on: ubuntu-latest
-    name: openssl - android
+    name: openssl - android (${{ matrix.android_abi }})
+    strategy:
+      fail-fast: false
+      matrix:
+        android_abi: [armeabi-v7a, arm64-v8a, x86, x86_64]
     steps:
         
       - name: Checkout repository
@@ -766,7 +774,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/openssl-output
-          key: ssl-${{ env.OPENSSL_VERSION }}-android
+          key: ssl-${{ env.OPENSSL_VERSION }}-${{ env.OPENSSL_SOURCE_VERSION }}-android-${{ matrix.android_abi }}-min${{ env.ANDROID_MIN_API }}-target${{ env.ANDROID_TARGET_API }}-ndk${{ env.ANDROID_NDK_VERSION }}-${{ hashFiles('res/docker/openssl/Dockerfile') }}
     
       - name: Create Output Directory
         run: mkdir -p ${{ github.workspace }}/openssl-output
@@ -777,25 +785,40 @@ jobs:
         if: steps.cache-libs.outputs.cache-hit != 'true'
 
       - name: Build Docker Image
-        run: |
-          docker build -t openssl-builder ${{ github.workspace }}/res/docker/openssl
         if: steps.cache-libs.outputs.cache-hit != 'true'
+        run: |
+          docker build \
+            --build-arg ANDROID_ABI=${{ matrix.android_abi }} \
+            --build-arg ANDROID_MIN_API=${{ env.ANDROID_MIN_API }} \
+            --build-arg ANDROID_TARGET_API=${{ env.ANDROID_TARGET_API }} \
+            --build-arg ANDROID_NDK_VERSION=${{ env.ANDROID_NDK_VERSION }} \
+            --build-arg OPENSSL_SOURCE_VERSION=${{ env.OPENSSL_SOURCE_VERSION }} \
+            -t openssl-builder:${{ matrix.android_abi }} \
+            ${{ github.workspace }}/res/docker/openssl
         
       - name: Run Docker Container and Extract Artifacts
+        shell: bash
         run: |  
-          docker run --name openssl-build openssl-builder
+          set -euo pipefail
+          container="openssl-build-${{ matrix.android_abi }}"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run --name "$container" "openssl-builder:${{ matrix.android_abi }}"
+          docker cp "$container:/root/outputs/." "${GITHUB_WORKSPACE}/openssl-output/"
         if: steps.cache-libs.outputs.cache-hit != 'true'
-      
-      - name: Extract Artifacts from Container
-        run: |  
-          docker cp openssl-build:/root/outputs/libs ${{ github.workspace }}/openssl-output
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-          
+
+      - name: Validate OpenSSL output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "openssl-output/libs/${{ matrix.android_abi }}/lib/libssl.a"
+          test -f "openssl-output/libs/${{ matrix.android_abi }}/lib/libcrypto.a"
+          test "$(find openssl-output/libs -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+          test -d "openssl-output/libs/${{ matrix.android_abi }}"
 
       - name: Upload openssl Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: openssl-android
+          name: openssl-android-${{ matrix.android_abi }}
           path: ./openssl-output
           overwrite: true
 
@@ -803,13 +826,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86_64, arm64, arm64s]
+        arch: [arm64, arm64s]
         include:
-          - arch: x86_64
-            resolved_arch: x86_64
-            sdk: iphonesimulator
-            platform: iPhoneSimulator
-            target: ios-sim-cross-x86_64
           - arch: arm64
             resolved_arch: arm64
             sdk: iphoneos
@@ -820,7 +838,7 @@ jobs:
             sdk: iphonesimulator
             platform: iPhoneSimulator
             target: ios-sim-cross-arm64
-    runs-on: macos-26
+    runs-on: xcode-27
     name: openssl - ios (${{ matrix.arch }})
     permissions:
       contents: write
@@ -841,12 +859,6 @@ jobs:
         cd ${{ github.workspace }}/lib/
         git clone --branch $OPENSSL_VERSION https://github.com/openssl/openssl.git --recursive      
 
-    - name: Setup Xcode 26.3
-      uses: maxim-lobanov/setup-xcode@v1
-      if: steps.cache-libs.outputs.cache-hit != 'true'
-      with:
-        xcode-version: '26.3'
- 
     - name: Install deps
       if: steps.cache-libs.outputs.cache-hit != 'true'
       run: |
@@ -864,8 +876,8 @@ jobs:
         LIBCRYPTO_IOS=()
         LIBCRYPTO_IOSSIM=()
         export OPENSSL_LOCAL_CONFIG_DIR=${{ github.workspace }}/res/ssl/config
-        SDKVERSION=$(xcrun -sdk ${{ matrix.sdk }} --show-sdk-version)
-        export SDKVERSION
+        SDK_PATH=$(xcrun --sdk ${{ matrix.sdk }} --show-sdk-path)
+        SDK_NAME=$(basename "${SDK_PATH}")
         export IOS_MIN_SDK_VERSION=15.0
         export CONFIG_DISABLE_BITCODE=true 
         export CONFIG_OPTIONS="no-dso no-shared no-engine no-tests no-unit-test no-ssl3 no-comp enable-ec_nistp_64_gcc_128"
@@ -879,7 +891,7 @@ jobs:
         # Cross compile references, see Configurations/10-main.conf
         export CROSS_COMPILE="${{ env.DEVELOPER }}/Toolchains/XcodeDefault.xctoolchain/usr/bin/"
         export CROSS_TOP="${{ env.DEVELOPER }}/Platforms/${{ matrix.platform }}.platform/Developer"
-        export CROSS_SDK="${{ matrix.platform }}${{ env.SDKVERSION }}.sdk"
+        export CROSS_SDK="${SDK_NAME}"
 
         # Prepare TARGETDIR  
         TARGETDIR="${{ env.OPENSSL_PATH }}/bin/${{ matrix.platform }}${{ env.SDKVERSION }}-${{ matrix.resolved_arch }}.sdk"
@@ -896,8 +908,8 @@ jobs:
         #     LOCAL_CONFIG_OPTIONS="${LOCAL_CONFIG_OPTIONS} enable-ec_nistp_64_gcc_128"
         # fi
 
-        export CFLAGS="-isysroot ${CROSS_TOP}/SDKs/${CROSS_SDK} -mios-version-min=${IOS_MIN_SDK_VERSION}"
-        export LDFLAGS="-isysroot ${CROSS_TOP}/SDKs/${CROSS_SDK}"
+        export CFLAGS="-isysroot ${SDK_PATH} -mios-version-min=${IOS_MIN_SDK_VERSION}"
+        export LDFLAGS="-isysroot ${SDK_PATH}"
 
         # Run Configure
         ./Configure ${LOCAL_CONFIG_OPTIONS} no-tests 
@@ -934,12 +946,12 @@ jobs:
         overwrite: true 
 
   openssl-mac:
-    runs-on: macos-26
+    runs-on: xcode-27
     name: openssl - mac (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
-        arch: [arm64, x86_64]
+        arch: [arm64]
         include:
           - platform: MacOSX
           - lib_name: ssl
@@ -958,11 +970,6 @@ jobs:
         run: |
           git clone --branch $OPENSSL_VERSION https://github.com/openssl/openssl.git --recursive
 
-      - name: Setup Xcode 26.3
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '26.3'
-  
       - name: Install deps
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
@@ -990,6 +997,8 @@ jobs:
           LIBCRYPTO_IOSSIM=()
           export OPENSSL_LOCAL_CONFIG_DIR=${{ github.workspace }}/res/ssl/config
           export SDKVERSION=${{ env.SDKVERSION }}
+          SDK_PATH=$(xcrun --sdk ${{ matrix.sdk }} --show-sdk-path)
+          SDK_NAME=$(basename "${SDK_PATH}")
           export MACOSX_MIN_SDK_VERSION=15.0
           export CONFIG_DISABLE_BITCODE=true 
           export CONFIG_OPTIONS="no-dso no-shared no-engine no-tests no-unit-test no-ssl3 no-comp enable-ec_nistp_64_gcc_128"
@@ -1001,7 +1010,7 @@ jobs:
           # Cross compile references, see Configurations/10-main.conf
           export CROSS_COMPILE="${{ env.DEVELOPER }}/Toolchains/XcodeDefault.xctoolchain/usr/bin/"
           export CROSS_TOP="${{ env.DEVELOPER }}/Platforms/MacOSX.platform/Developer"
-          export CROSS_SDK="MacOSX${SDKVERSION}.sdk"
+          export CROSS_SDK="${SDK_NAME}"
 
           # Prepare TARGET_DIR  
           mkdir -p "${{ env.BUILT_SDK_PATH }}"
@@ -1016,8 +1025,8 @@ jobs:
               LOCAL_CONFIG_OPTIONS="${LOCAL_CONFIG_OPTIONS} enable-ec_nistp_64_gcc_128"
           fi
 
-          export CFLAGS="-isysroot ${CROSS_TOP}/SDKs/${CROSS_SDK} -mios-version-min=${MACOSX_MIN_SDK_VERSION}"
-          export LDFLAGS="-isysroot ${CROSS_TOP}/SDKs/${CROSS_SDK}"
+          export CFLAGS="-isysroot ${SDK_PATH} -mios-version-min=${MACOSX_MIN_SDK_VERSION}"
+          export LDFLAGS="-isysroot ${SDK_PATH}"
 
           # Run Configure
           ./Configure ${LOCAL_CONFIG_OPTIONS} no-tests > ../logs/openssl-config-${{ matrix.arch }}.log 
@@ -1170,8 +1179,12 @@ jobs:
             install/openssl/${{ matrix.arch }}/**/*
 
   opus-android:
-    name: opus - android
-    runs-on: ubuntu-latest   
+    name: opus - android (${{ matrix.android_abi }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        android_abi: [armeabi-v7a, arm64-v8a, x86, x86_64]
     steps:  
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -1181,14 +1194,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path:  ${{ github.workspace }}/opus-output
-          key: opus-${{ env.OPUS_VERSION }}-android
-
-      - name: Clone Opus
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ${{ github.workspace }}/lib
-          cd ${{ github.workspace }}/lib          
-          git clone --branch v1.4 https://github.com/xiph/opus.git opus
+          key: opus-${{ env.OPUS_VERSION }}-android-${{ matrix.android_abi }}-min${{ env.ANDROID_MIN_API }}-target${{ env.ANDROID_TARGET_API }}-ndk${{ env.ANDROID_NDK_VERSION }}-${{ hashFiles('res/docker/opus/Dockerfile') }}
 
       - name: Create Output Directory
         run: mkdir -p ${{ github.workspace }}/opus-output
@@ -1197,21 +1203,38 @@ jobs:
       - name: Build Docker Image
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
-          docker build -t opus-builder ${{ github.workspace }}/res/docker/opus
+          docker build \
+            --build-arg ANDROID_ABI=${{ matrix.android_abi }} \
+            --build-arg ANDROID_MIN_API=${{ env.ANDROID_MIN_API }} \
+            --build-arg ANDROID_TARGET_API=${{ env.ANDROID_TARGET_API }} \
+            --build-arg ANDROID_NDK_VERSION=${{ env.ANDROID_NDK_VERSION }} \
+            --build-arg OPUS_VERSION=${{ env.OPUS_VERSION }} \
+            -t opus-builder:${{ matrix.android_abi }} \
+            ${{ github.workspace }}/res/docker/opus
           
-      - name: Run Docker Container
+      - name: Run Docker Container and Extract Artifacts
         if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: docker run --name opus-build opus-builder
-        
-      - name: Extract Artifacts from Container
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: | 
-          docker cp opus-build:/root/outputs/ ${{ github.workspace }}/opus-output
+        shell: bash
+        run: |
+          set -euo pipefail
+          container="opus-build-${{ matrix.android_abi }}"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run --name "$container" "opus-builder:${{ matrix.android_abi }}"
+          docker cp "$container:/root/outputs/." "${GITHUB_WORKSPACE}/opus-output/"
+
+      - name: Validate Opus output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "opus-output/${{ matrix.android_abi }}/lib/libopus.a"
+          test -d "opus-output/${{ matrix.android_abi }}/include"
+          test "$(find opus-output -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+          test -d "opus-output/${{ matrix.android_abi }}"
 
       - name: Upload opus Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: opus-android
+          name: opus-android-${{ matrix.android_abi }}
           path: ${{ github.workspace }}/opus-output 
           overwrite: true
 
@@ -1219,7 +1242,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86_64, arm64, arm64s]
+        arch: [arm64, arm64s]
         include:
           - arch: arm64
             resolved_arch: arm64
@@ -1227,10 +1250,7 @@ jobs:
           - arch: arm64s
             resolved_arch: arm64
             platform: iPhoneSimulator
-          - arch: x86_64
-            resolved_arch: x86_64
-            platform: iPhoneSimulator
-    runs-on: macos-26
+    runs-on: xcode-27
     name: opus - ios (${{ matrix.arch }}) 
     permissions:
       contents: write
@@ -1249,12 +1269,6 @@ jobs:
         mkdir -p ${{ github.workspace }}/lib
         cd ${{ github.workspace }}/lib
         git clone --branch v1.4 https://github.com/xiph/opus.git opus
-
-    - name: Setup Xcode 26.3
-      if: steps.cache-libs.outputs.cache-hit != 'true'
-      uses: maxim-lobanov/setup-xcode@v1
-      with:
-        xcode-version: '26.3'
  
     - name: Install deps
       if: steps.cache-libs.outputs.cache-hit != 'true'
@@ -1344,12 +1358,12 @@ jobs:
         overwrite: true
 
   opus-mac:
-    runs-on: macos-26
+    runs-on: xcode-27
     name: opus - mac (${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
-        arch: [arm64, x86_64]
+        arch: [arm64]
         include:
           - platform: MacOSX
           - lib_name: opus   
@@ -1365,19 +1379,11 @@ jobs:
 
       - name: Clone Opus
         if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: |
-          
-          git clone --branch v1.4 https://github.com/xiph/opus.git
+        run: git clone --branch v1.4 https://github.com/xiph/opus.git
 
-      - name: Setup Xcode 26.3
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '26.3'
-  
       - name: Install deps
         if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: |
-          brew install nasm autoconf automake libtool 
+        run: brew install nasm autoconf automake libtool 
         shell: sh
           
       - name: Build Opus
@@ -1624,7 +1630,7 @@ jobs:
         sudo mkdir -p /home/runner/libpjsua2 
         
         DEPS="unzip git curl bzip2 binutils make autoconf openssl \
-          libssl-dev libopus0 libpcre3 libpcre3-dev build-essential nasm python3 libstdc++6 \
+          libssl-dev libopus0 libpcre2-dev build-essential nasm python3 libstdc++6 \
           libpthread-stubs0-dev \
           libc6-dev"
         sudo sh -c "dpkg --add-architecture i386; apt-get update  && apt-get install -y ${DEPS}"
@@ -1643,25 +1649,25 @@ jobs:
     - uses: actions/download-artifact@v8
       if: steps.cache-libs.outputs.cache-hit != 'true'
       with:
-        name: openssl-android
+        name: openssl-android-${{ matrix.arch }}
         path: ${{ github.workspace }}/output/openssl
       
     - uses: actions/download-artifact@v8
       if: steps.cache-libs.outputs.cache-hit != 'true'
       with:
-        name: openh264-android
+        name: openh264-android-${{ matrix.arch }}
         path: ${{ github.workspace }}/output/openh264/
         
     - uses: actions/download-artifact@v8
       if: steps.cache-libs.outputs.cache-hit != 'true'
       with:
-        name: opus-android
+        name: opus-android-${{ matrix.arch }}
         path: ${{ github.workspace }}/output/opus/
         
     - uses: actions/download-artifact@v8
       if: steps.cache-libs.outputs.cache-hit != 'true'
       with:
-        name: bcg729-android
+        name: bcg729-android-${{ matrix.arch }}
         path: ${{ github.workspace }}/output/bcg729/
        
     - name: Create config_site.h
@@ -1721,13 +1727,13 @@ jobs:
       TARGET_ANDROID_API: 28
       OPENSSL_BUILD_OUT_PATH: ${{ github.workspace }}/output/openssl
       OPENH264_BUILD_OUT_PATH: ${{ github.workspace}}/output/openh264
-      OPUS_BUILD_OUT_PATH: ${{ github.workspace }}/output/opus/outputs
+      OPUS_BUILD_OUT_PATH: ${{ github.workspace }}/output/opus
       BCG729_BUILD_OUT_PATH: ${{ github.workspace }}/output/bcg729
 
   pjsip-ios:
     strategy:
       matrix:
-        arch: [x86_64, arm64, arm64s]
+        arch: [arm64, arm64s]
         include:
         - arch: arm64
           resolved_arch: arm64
@@ -1737,22 +1743,16 @@ jobs:
           resolved_arch: arm64
           sdk: iphonesimulator
           platform: iPhoneSimulator
-        - arch: x86_64
-          resolved_arch: x86_64
-          sdk: iphonesimulator
-          platform: iPhoneSimulator
       fail-fast: false
-    runs-on: macos-26
+    runs-on: xcode-27
     needs: [bcg729-ios, openh264-ios, openssl-ios, opus-ios]
     name: pjsip - ios
     permissions:
       contents: write
     steps:
-      
       - uses: actions/checkout@v7
         with:
           submodules: true
-
       - name: Cache pjsip Built SDK
         uses: actions/cache@v6
         id: cache-libs
@@ -1792,14 +1792,7 @@ jobs:
           
       - name: Install dependencies
         if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: |
-          brew install automake autoconf libtool pkg-config swig llvm
-
-      - name: Setup Xcode 26.3
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '26.3'
+        run: brew install automake autoconf libtool pkg-config swig llvm
  
       - name: Build pjsip
         id: build-pj-ios
@@ -1880,12 +1873,12 @@ jobs:
 
   pjsip-mac:
     name: pjsip - mac 
-    runs-on: macos-26
+    runs-on: xcode-27
     needs: [bcg729-mac, openh264-mac, openssl-mac, opus-mac]
     strategy:
       fail-fast: false
       matrix:
-        arch: [arm64, x86_64]
+        arch: [arm64]
         include:
         - lib_name: pjsip
         - platform: MacOSX
@@ -1900,12 +1893,6 @@ jobs:
         with:
           path: ${{ github.workspace }}/${{ matrix.lib_name}}-${{ env.PJSIP_VERSION }}-${{ matrix.platform }}${{ env.SDKVERSION }}-${{ matrix.arch }}.sdk
           key: ${{ matrix.lib_name}}-${{ env.PJSIP_VERSION }}-${{ matrix.platform }}${{ env.SDKVERSION }}-${{ matrix.arch }}
-
-      - name: Setup Xcode 26.3
-        uses: maxim-lobanov/setup-xcode@v1
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-        with:
-          xcode-version: '26.3'
   
       - name: Install deps
         if: steps.cache-libs.outputs.cache-hit != 'true'
@@ -2083,8 +2070,7 @@ jobs:
         name: Upload pjsip artifact
         with:
           name: ${{ matrix.lib_name}}-${{ env.PJSIP_VERSION }}-${{ matrix.platform }}${{ env.SDKVERSION }}-${{ matrix.arch }}.sdk
-          path: |
-            ${{ env.BUILT_SDK_PATH }}
+          path: ${{ env.BUILT_SDK_PATH }}
         env:
           BUILT_SDK_PATH: ${{ github.workspace }}/${{ matrix.lib_name}}-${{ env.PJSIP_VERSION }}-${{ matrix.platform }}${{ env.SDKVERSION }}-${{ matrix.arch }}.sdk
     
@@ -2753,14 +2739,14 @@ jobs:
       - name: Download ios Artifacts
         uses: actions/download-artifact@v8
         with:
-          name: pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-x86_64.sdk
-          path: ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-x86_64.sdk
+          name: pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-arm64s.sdk
+          path: ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-arm64s.sdk
     
       - uses: actions/download-artifact@v8
-        name: Download pjsip macos (x64)
+        name: Download pjsip macos (arm64)
         with:
-          name: pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-x86_64.sdk
-          path: ${{ env.ARTIFACTS }}/pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-x86_64.sdk
+          name: pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-arm64.sdk
+          path: ${{ env.ARTIFACTS }}/pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-arm64.sdk
  
       - name: Download win x64 Artifact
         uses: actions/download-artifact@v8
@@ -2784,10 +2770,10 @@ jobs:
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-android-x86/java/*.java ${{ github.workspace }}/src/libpjsua2maui/Platforms/Android/org/pjsip
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-android-x86/csharp/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/Android/pjsua2maui/pjsua2
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-android-x86/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/Android/cpp
-          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-x86_64.sdk/cs/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/iOS/pjsua2maui/pjsua2
-          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-x86_64.sdk/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/iOS/cpp
-          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-MacOSX${{ env.SDKVERSION }}-x86_64.sdk/cs/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/MacCatalyst/pjsua2maui/pjsua2
-          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-MacOSX${{ env.SDKVERSION }}-x86_64.sdk/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/MacCatalyst/cpp
+          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-arm64s.sdk/cs/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/iOS/pjsua2maui/pjsua2
+          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-arm64s.sdk/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/iOS/cpp
+          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-MacOSX${{ env.SDKVERSION }}-arm64.sdk/cs/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/MacCatalyst/pjsua2maui/pjsua2
+          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-MacOSX${{ env.SDKVERSION }}-arm64.sdk/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/MacCatalyst/cpp
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-Win-x64/pjsua2/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/Windows/pjsua2maui/pjsua2
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-Win-x64/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/Windows/cpp
 
@@ -2833,6 +2819,7 @@ jobs:
           git commit -m "feat: Update generated SWIG bindings"
           git push origin HEAD:${{ github.head_ref }}
           echo "Generated bindings committed successfully."
+
   nupkg:
     runs-on: windows-latest
     name: libpjsua2.nupkg
@@ -2866,7 +2853,7 @@ jobs:
         uses: actions/cache@v6
         id: cache-libs
         with:
-          path: ${{ github.workspace }}/nupkg/*.upkg
+          path: ${{ github.workspace }}/nupkg/*upkg
           key: libpjsua2maui${{ env.VERSION }}.nupkg-${{ env.PJSIP_VERSION }}
         env: 
           VERSION: ${{ env.VERSION }}
@@ -2875,7 +2862,7 @@ jobs:
         if: steps.cache-libs.outputs.cache-hit != 'true'
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
           
       - uses: actions/setup-java@v5
         with:
@@ -2911,13 +2898,6 @@ jobs:
           path: ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-android-arm64-v8a
         if: steps.cache-libs.outputs.cache-hit != 'true'
   
-      - name: Download ios Artifacts
-        uses: actions/download-artifact@v8
-        with:
-          name: pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-x86_64.sdk
-          path: ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-x86_64.sdk
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-      
       - name: Download ios arm64 Artifact
         uses: actions/download-artifact@v8
         with:
@@ -2929,7 +2909,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-arm64s.sdk
-          path: ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator26.2-arm64s.sdk
+          path: ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-arm64s.sdk
         if: steps.cache-libs.outputs.cache-hit != 'true'
 
       - uses: actions/download-artifact@v8
@@ -2937,13 +2917,6 @@ jobs:
         with:
           name: pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-arm64.sdk
           path: ${{ env.ARTIFACTS }}/pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-arm64.sdk
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-
-      - uses: actions/download-artifact@v8
-        name: Download pjsip macos (x64)
-        with:
-          name: pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-x86_64.sdk
-          path: ${{ env.ARTIFACTS }}/pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-x86_64.sdk
         if: steps.cache-libs.outputs.cache-hit != 'true'
 
       - name: Download win ARM64 Artifact
@@ -2980,11 +2953,9 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/pjsua2maui/pjsua2/"
           mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/runtimes/ios-arm64/native/"
           mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/runtimes/iossimulator-arm64/native/"
-          mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/runtimes/iossimulator-x64/native/"
           mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/cpp/"
           mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/pjsua2maui/pjsua2/"
           mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/runtimes/maccatalyst-arm64/native/"
-          mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/runtimes/maccatalyst-x64/native/"
           mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Windows/cpp/"
           mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Windows/pjsua2maui/pjsua2/"
           mkdir -p "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Windows/runtimes/win-arm64/native/"
@@ -2994,10 +2965,10 @@ jobs:
           cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-android-x86/java/"*.java "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Android/org/pjsip/"
           cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-android-x86/csharp/"*.cs "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Android/pjsua2maui/pjsua2/"
           cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-android-x86/cpp/"*.* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Android/cpp/"
-          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-iPhoneSimulator${SDKVERSION}-x86_64.sdk/cs/"*.cs "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/pjsua2maui/pjsua2/"
-          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-iPhoneSimulator${SDKVERSION}-x86_64.sdk/cpp/"*.* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/cpp/"
-          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-MacOSX${SDKVERSION}-x86_64.sdk/cs/"*.cs "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/pjsua2maui/pjsua2/"
-          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-MacOSX${SDKVERSION}-x86_64.sdk/cpp/"*.* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/cpp/"
+          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-iPhoneSimulator${SDKVERSION}-arm64s.sdk/cs/"*.cs "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/pjsua2maui/pjsua2/"
+          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-iPhoneSimulator${SDKVERSION}-arm64s.sdk/cpp/"*.* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/cpp/"
+          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-MacOSX${SDKVERSION}-arm64.sdk/cs/"*.cs "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/pjsua2maui/pjsua2/"
+          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-MacOSX${SDKVERSION}-arm64.sdk/cpp/"*.* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/cpp/"
           cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-Win-x64/pjsua2/"*.cs "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Windows/pjsua2maui/pjsua2/"
           cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-Win-x64/cpp/"*.* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Windows/cpp/"
 
@@ -3008,13 +2979,11 @@ jobs:
           cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-android-x86_64/lib/lib"*.so "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Android/runtimes/android-x86_64/native/"
           
           # Move ios libs to packaging directory
-          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-iPhoneOS26.2-arm64.sdk/lib/"* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/runtimes/ios-arm64/native/"
-          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-iPhoneSimulator26.2-arm64s.sdk/lib/"* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/runtimes/iossimulator-arm64/native/"
-          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-iPhoneSimulator26.2-x86_64.sdk/lib/"* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/runtimes/iossimulator-x64/native/"
+          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-iPhoneOS${SDKVERSION}-arm64.sdk/lib/"* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/runtimes/ios-arm64/native/"
+          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-iPhoneSimulator${SDKVERSION}-arm64s.sdk/lib/"* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/iOS/runtimes/iossimulator-arm64/native/"
           
           # Move mac libs to packaging directory
-          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-MacOSX26.2-arm64.sdk/lib/"* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/runtimes/maccatalyst-arm64/native/"
-          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-MacOSX26.2-x86_64.sdk/lib/"* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/runtimes/maccatalyst-x64/native/"
+          cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-MacOSX${SDKVERSION}-arm64.sdk/lib/"* "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/MacCatalyst/runtimes/maccatalyst-arm64/native/"
           
           # Move win libs to packaging directory
           cp -v "$ARTIFACTS/pjsip-${PJSIP_VERSION}-Win-arm64/lib/arm64/"*.dll "$GITHUB_WORKSPACE/src/libpjsua2maui/Platforms/Windows/runtimes/win-arm64/native/"
@@ -3025,12 +2994,6 @@ jobs:
         shell: bash
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: | 
-          echo "⏳ Installing required workloads for .NET 10..."
-          dotnet workload install android ios maccatalyst --source https://api.nuget.org/v3/index.json --skip-manifest-update
-
-          echo "⏳ Updating and synchronizing workloads..."
-          dotnet workload update
-          
           if [ -f "$(find . -name "*.slnx" -o -name "*.sln" | head -n 1)" ]; then
             echo "📦 Restoring entire solution..."
             dotnet workload restore $(find . -name "*.slnx" -o -name "*.sln" | head -n 1)
@@ -3051,7 +3014,7 @@ jobs:
       - name: Pack NuGet Package
         if: steps.cache-libs.outputs.cache-hit != 'true'
         working-directory: ${{ github.workspace }}/src/libpjsua2maui
-        run: dotnet pack libpjsua2maui.csproj -c Release  -o ${{ github.workspace }}/nupkg "-p:IsOfficialBuild=true"
+        run: dotnet pack libpjsua2maui.csproj -c Release -o ${{ github.workspace }}/nupkg "-p:IsOfficialBuild=true"
       
       - uses: actions/upload-artifact@v7
         if: steps.cache-libs.outputs.cache-hit != 'true'
@@ -3068,8 +3031,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         working-directory: ${{ github.workspace }}/nupkg/
         shell: bash
-        run: |
-          dotnet nuget push libpjsua2maui.${{ env.VERSION }}.nupkg \
+        run: dotnet nuget push libpjsua2maui.${{ env.VERSION }}.nupkg \
             --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
@@ -3080,23 +3042,21 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         working-directory: ${{ github.workspace }}/nupkg/
-        run: |
-          dotnet nuget push libpjsua2maui.${{ env.VERSION }}.snupkg \
+        run: dotnet nuget push libpjsua2maui.${{ env.VERSION }}.snupkg \
             --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
         env:
           VERSION: ${{ env.VERSION }}
 
-      # - name: Push to GitHub Packages
-      #   if: startsWith(github.ref, 'refs/tags/')
-      #   working-directory: ${{ github.workspace }}/nupkg/
-      #   shell: bash
-      #   run: |
-      #     dotnet nuget push libpjsua2maui.${{ env.VERSION }}.nupkg \
-      #       --source "https://nuget.pkg.github.com/${{ env.USERNAME }}/index.json" \
-      #       --api-key "${{ secrets.GH_TOKEN }}" \
-      #       --skip-duplicate
-      #   env: 
-      #     USERNAME: ${{ secrets.GH_USERNAME }}
-      #     VERSION: ${{ env.VERSION }}
+      - name: Push to GitHub Packages
+        if: startsWith(github.ref, 'refs/tags/')
+        working-directory: ${{ github.workspace }}/nupkg/
+        shell: bash
+        run: dotnet nuget push libpjsua2maui.${{ env.VERSION }}.*upkg \
+            --source "https://nuget.pkg.github.com/remotecodehub/index.json" \
+            --api-key "${{ secrets.GH_TOKEN }}" \
+            --skip-duplicate
+        env: 
+          USERNAME: ${{ secrets.GH_USERNAME }}
+          VERSION: ${{ env.VERSION }}

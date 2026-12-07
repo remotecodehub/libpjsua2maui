@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
-		<TargetFrameworks>$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+		<TargetFrameworks>net11.0-android;net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
+		<TargetFrameworks>$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
 		<EnableWindowsTargeting Condition="$(TargetFrameworks.Contains('windows'))">true</EnableWindowsTargeting>
 		<UseMaui>true</UseMaui>
 		<SingleProject>true</SingleProject>
@@ -13,8 +13,8 @@
 		<IncludeSymbols>true</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 	</PropertyGroup>
@@ -37,7 +37,7 @@
 	<PropertyGroup>
 		<PackageId>libpjsua2maui</PackageId>
 		<Title>libpjsua2maui</Title>
-		<Version>2.17.0.5</Version>
+		<Version>2.18.0.0</Version>
 		<Authors>Weslley Murdock</Authors>
 		<Company>Remote Code Hub</Company>
 		<Product>libpjsua2maui</Product>
@@ -48,7 +48,14 @@ The builds of native libraries targets iOS devices (arm64), iOS simulators (arm6
 android devices (arm64-v8a, armeabi-v7a) and android simulators (x86, x86_64),
 also MacCatalyst (arm64, x86_64) and Windows (x64, ARM64) as well.
 		</Description>
-		<PackageReleaseNotes>- 🧩 Improvement: Add .cs, .cpp and .h source files to src directory in final package
+		<PackageReleaseNotes>
+- ⬆️ Upgrade pjsip version to 2.18
+- ⬆️ Upgrade .net version to 11
+- ⬇️ Dropped support of x86_64 on apple targets
+- ⬇️ Changed minimum supported version of iOS to 15.0
+- ⬇️ Changed minimum supported version of macOS to 17.0
+- ⬇️ Changed minimum supported version of Android to 24.0
+
 		</PackageReleaseNotes>
 		<PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
 		<PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>

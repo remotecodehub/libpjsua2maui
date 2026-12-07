@@ -1,3 +1,4 @@
 {
-    "dotrush.roslyn.projectOrSolutionFiles": []
+    "dotrush.roslyn.projectOrSolutionFiles": [],
+    "cmake.sourceDirectory": "D:/dev/libpjsua2maui/lib/pjproject"
 }

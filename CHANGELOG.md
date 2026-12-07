@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Version 2.18.0.0
+
+    - ⬆️ Upgrade pjsip version to 2.18
+    - ⬆️ Upgrade .net version to 11
+    - ⬇️ Dropped support of x86_64 on apple targets
+    
 ## Version 2.17.0.5
 
     - 🧩 Improvement: Add .cs, .cpp and .h source files to src directory in final package 

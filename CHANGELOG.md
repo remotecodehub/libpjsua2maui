@@ -5,6 +5,9 @@
     - ⬆️ Upgrade pjsip version to 2.18
     - ⬆️ Upgrade .net version to 11
     - ⬇️ Dropped support of x86_64 on apple targets
+    - ⬇️ Changed minimum supported version of iOS to 15.0
+    - ⬇️ Changed minimum supported version of macOS to 17.0
+    - ⬇️ Changed minimum supported version of Android to 24.0
     
 ## Version 2.17.0.5
 

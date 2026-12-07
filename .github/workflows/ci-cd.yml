@@ -27,9 +27,14 @@ env:
   SWIG_BUILD_OUT_PATH: ${{ github.workspace }}/outputs/swig-build-output    
   PJSIP_VERSION: 2.18
   OPENSSL_VERSION: OpenSSL_1_1_1s
+  OPENSSL_SOURCE_VERSION: 1.1.1s
   OPENH264_VERSION: v2.3.0
   OPUS_VERSION: v1.4
   BCG729_VERSION: 1.1.1
+  ANDROID_MIN_API: 28
+  ANDROID_TARGET_API: 28
+  ANDROID_NDK_VERSION: r28
+  OPENH264_ANDROID_NDK_VERSION: r28b
   MIN_MACOSX_VERSION: 17.0
   SDKVERSION: 27.2
   BUILD_TYPE: Release
@@ -41,8 +46,12 @@ env:
   SWIG_VERSION: 4.5.1
 jobs:
   bcg729-android:
-    name: bcg729 - android
+    name: bcg729 - android (${{ matrix.android_abi }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        android_abi: [armeabi-v7a, arm64-v8a, x86, x86_64]
     steps:
       - uses: actions/checkout@v7
       
@@ -51,7 +60,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/bcg729-output
-          key: bcg729-${{ env.BCG729_VERSION }}-android
+          key: bcg729-${{ env.BCG729_VERSION }}-android-${{ matrix.android_abi }}-min${{ env.ANDROID_MIN_API }}-target${{ env.ANDROID_TARGET_API }}-ndk${{ env.ANDROID_NDK_VERSION }}-${{ hashFiles('res/docker/bcg729/Dockerfile') }}
     
       - name: Create Output Directory
         if: steps.cache-libs.outputs.cache-hit != 'true'
@@ -64,22 +73,38 @@ jobs:
       - name: Build Docker Image
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
-          docker build -t bcg729-builder ${{ github.workspace }}/res/docker/bcg729
+          docker build \
+            --build-arg ANDROID_ABI=${{ matrix.android_abi }} \
+            --build-arg ANDROID_MIN_API=${{ env.ANDROID_MIN_API }} \
+            --build-arg ANDROID_TARGET_API=${{ env.ANDROID_TARGET_API }} \
+            --build-arg ANDROID_NDK_VERSION=${{ env.ANDROID_NDK_VERSION }} \
+            --build-arg BCG729_VERSION=${{ env.BCG729_VERSION }} \
+            -t bcg729-builder:${{ matrix.android_abi }} \
+            ${{ github.workspace }}/res/docker/bcg729
         
-      - name: Run Docker Container 
+      - name: Run Docker Container and Extract Artifacts
+        shell: bash
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
-          docker run --name bcg729-build bcg729-builder
-          
-      - name: Extract Artifacts from Container
-        if: steps.cache-libs.outputs.cache-hit != 'true'
+          set -euo pipefail
+          container="bcg729-build-${{ matrix.android_abi }}"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run --name "$container" "bcg729-builder:${{ matrix.android_abi }}"
+          docker cp "$container:/root/outputs/." "${GITHUB_WORKSPACE}/bcg729-output/"
+
+      - name: Validate BCG729 output
+        shell: bash
         run: |
-          docker cp bcg729-build:/root/outputs/libs ${{ github.workspace }}/bcg729-output
+          set -euo pipefail
+          test -d "bcg729-output/libs/${{ matrix.android_abi }}/include"
+          find "bcg729-output/libs/${{ matrix.android_abi }}/lib" -type f -name '*.a' -print -quit | grep -q .
+          test "$(find bcg729-output/libs -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+          test -d "bcg729-output/libs/${{ matrix.android_abi }}"
  
       - name: Upload bcg729 Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: bcg729-android
+          name: bcg729-android-${{ matrix.android_abi }}
           path: ./bcg729-output 
           overwrite: true
 
@@ -354,7 +379,11 @@ jobs:
         
   openh264-android:
     runs-on: ubuntu-latest
-    name: openh264 - android
+    name: openh264 - android (${{ matrix.android_abi }})
+    strategy:
+      fail-fast: false
+      matrix:
+        android_abi: [armeabi-v7a, arm64-v8a, x86, x86_64]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -364,7 +393,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/libopenh264-output
-          key: h264-${{ env.OPENH264_VERSION }}-android
+          key: h264-${{ env.OPENH264_VERSION }}-android-${{ matrix.android_abi }}-min${{ env.ANDROID_MIN_API }}-target${{ env.ANDROID_TARGET_API }}-ndk${{ env.OPENH264_ANDROID_NDK_VERSION }}-${{ hashFiles('res/docker/openh264/Dockerfile') }}
     
       - name: Create Output Directory
         run: mkdir -p ${{ github.workspace }}/libopenh264-output
@@ -377,22 +406,38 @@ jobs:
       - name: Build Docker Image
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
-          docker build -t openh264-builder ${{ github.workspace }}/res/docker/openh264
+          docker build \
+            --build-arg ANDROID_ABI=${{ matrix.android_abi }} \
+            --build-arg ANDROID_MIN_API=${{ env.ANDROID_MIN_API }} \
+            --build-arg ANDROID_TARGET_API=${{ env.ANDROID_TARGET_API }} \
+            --build-arg ANDROID_NDK_VERSION=${{ env.OPENH264_ANDROID_NDK_VERSION }} \
+            --build-arg OPENH264_VERSION=${{ env.OPENH264_VERSION }} \
+            -t openh264-builder:${{ matrix.android_abi }} \
+            ${{ github.workspace }}/res/docker/openh264
 
-      - name: Run Docker Container 
+      - name: Run Docker Container and Extract Artifacts
+        shell: bash
         if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: | 
-          docker run --name openh264-build openh264-builder
-          
-      - name: Extract Artifacts from Container
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: | 
-          docker cp openh264-build:/root/outputs/libs ${{ github.workspace }}/libopenh264-output
+        run: |
+          set -euo pipefail
+          container="openh264-build-${{ matrix.android_abi }}"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run --name "$container" "openh264-builder:${{ matrix.android_abi }}"
+          docker cp "$container:/root/outputs/." "${GITHUB_WORKSPACE}/libopenh264-output/"
+
+      - name: Validate OpenH264 output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "libopenh264-output/libs/${{ matrix.android_abi }}/lib/libopenh264.a"
+          test -d "libopenh264-output/libs/${{ matrix.android_abi }}/include"
+          test "$(find libopenh264-output/libs -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+          test -d "libopenh264-output/libs/${{ matrix.android_abi }}"
            
       - name: Upload OpenH264 Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: openh264-android
+          name: openh264-android-${{ matrix.android_abi }}
           path: ${{ github.workspace }}/libopenh264-output
           overwrite: true
 
@@ -714,7 +759,11 @@ jobs:
       
   openssl-android:
     runs-on: ubuntu-latest
-    name: openssl - android
+    name: openssl - android (${{ matrix.android_abi }})
+    strategy:
+      fail-fast: false
+      matrix:
+        android_abi: [armeabi-v7a, arm64-v8a, x86, x86_64]
     steps:
         
       - name: Checkout repository
@@ -725,7 +774,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/openssl-output
-          key: ssl-${{ env.OPENSSL_VERSION }}-android
+          key: ssl-${{ env.OPENSSL_VERSION }}-${{ env.OPENSSL_SOURCE_VERSION }}-android-${{ matrix.android_abi }}-min${{ env.ANDROID_MIN_API }}-target${{ env.ANDROID_TARGET_API }}-ndk${{ env.ANDROID_NDK_VERSION }}-${{ hashFiles('res/docker/openssl/Dockerfile') }}
     
       - name: Create Output Directory
         run: mkdir -p ${{ github.workspace }}/openssl-output
@@ -736,25 +785,40 @@ jobs:
         if: steps.cache-libs.outputs.cache-hit != 'true'
 
       - name: Build Docker Image
-        run: |
-          docker build -t openssl-builder ${{ github.workspace }}/res/docker/openssl
         if: steps.cache-libs.outputs.cache-hit != 'true'
+        run: |
+          docker build \
+            --build-arg ANDROID_ABI=${{ matrix.android_abi }} \
+            --build-arg ANDROID_MIN_API=${{ env.ANDROID_MIN_API }} \
+            --build-arg ANDROID_TARGET_API=${{ env.ANDROID_TARGET_API }} \
+            --build-arg ANDROID_NDK_VERSION=${{ env.ANDROID_NDK_VERSION }} \
+            --build-arg OPENSSL_SOURCE_VERSION=${{ env.OPENSSL_SOURCE_VERSION }} \
+            -t openssl-builder:${{ matrix.android_abi }} \
+            ${{ github.workspace }}/res/docker/openssl
         
       - name: Run Docker Container and Extract Artifacts
+        shell: bash
         run: |  
-          docker run --name openssl-build openssl-builder
+          set -euo pipefail
+          container="openssl-build-${{ matrix.android_abi }}"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run --name "$container" "openssl-builder:${{ matrix.android_abi }}"
+          docker cp "$container:/root/outputs/." "${GITHUB_WORKSPACE}/openssl-output/"
         if: steps.cache-libs.outputs.cache-hit != 'true'
-      
-      - name: Extract Artifacts from Container
-        run: |  
-          docker cp openssl-build:/root/outputs/libs ${{ github.workspace }}/openssl-output
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-          
+
+      - name: Validate OpenSSL output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "openssl-output/libs/${{ matrix.android_abi }}/lib/libssl.a"
+          test -f "openssl-output/libs/${{ matrix.android_abi }}/lib/libcrypto.a"
+          test "$(find openssl-output/libs -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+          test -d "openssl-output/libs/${{ matrix.android_abi }}"
 
       - name: Upload openssl Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: openssl-android
+          name: openssl-android-${{ matrix.android_abi }}
           path: ./openssl-output
           overwrite: true
 
@@ -1115,8 +1179,12 @@ jobs:
             install/openssl/${{ matrix.arch }}/**/*
 
   opus-android:
-    name: opus - android
-    runs-on: ubuntu-latest   
+    name: opus - android (${{ matrix.android_abi }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        android_abi: [armeabi-v7a, arm64-v8a, x86, x86_64]
     steps:  
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -1126,14 +1194,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path:  ${{ github.workspace }}/opus-output
-          key: opus-${{ env.OPUS_VERSION }}-android
-
-      - name: Clone Opus
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ${{ github.workspace }}/lib
-          cd ${{ github.workspace }}/lib          
-          git clone --branch v1.4 https://github.com/xiph/opus.git opus
+          key: opus-${{ env.OPUS_VERSION }}-android-${{ matrix.android_abi }}-min${{ env.ANDROID_MIN_API }}-target${{ env.ANDROID_TARGET_API }}-ndk${{ env.ANDROID_NDK_VERSION }}-${{ hashFiles('res/docker/opus/Dockerfile') }}
 
       - name: Create Output Directory
         run: mkdir -p ${{ github.workspace }}/opus-output
@@ -1142,21 +1203,38 @@ jobs:
       - name: Build Docker Image
         if: steps.cache-libs.outputs.cache-hit != 'true'
         run: |
-          docker build -t opus-builder ${{ github.workspace }}/res/docker/opus
+          docker build \
+            --build-arg ANDROID_ABI=${{ matrix.android_abi }} \
+            --build-arg ANDROID_MIN_API=${{ env.ANDROID_MIN_API }} \
+            --build-arg ANDROID_TARGET_API=${{ env.ANDROID_TARGET_API }} \
+            --build-arg ANDROID_NDK_VERSION=${{ env.ANDROID_NDK_VERSION }} \
+            --build-arg OPUS_VERSION=${{ env.OPUS_VERSION }} \
+            -t opus-builder:${{ matrix.android_abi }} \
+            ${{ github.workspace }}/res/docker/opus
           
-      - name: Run Docker Container
+      - name: Run Docker Container and Extract Artifacts
         if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: docker run --name opus-build opus-builder
-        
-      - name: Extract Artifacts from Container
-        if: steps.cache-libs.outputs.cache-hit != 'true'
-        run: | 
-          docker cp opus-build:/root/outputs/ ${{ github.workspace }}/opus-output
+        shell: bash
+        run: |
+          set -euo pipefail
+          container="opus-build-${{ matrix.android_abi }}"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run --name "$container" "opus-builder:${{ matrix.android_abi }}"
+          docker cp "$container:/root/outputs/." "${GITHUB_WORKSPACE}/opus-output/"
+
+      - name: Validate Opus output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "opus-output/${{ matrix.android_abi }}/lib/libopus.a"
+          test -d "opus-output/${{ matrix.android_abi }}/include"
+          test "$(find opus-output -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+          test -d "opus-output/${{ matrix.android_abi }}"
 
       - name: Upload opus Artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: opus-android
+          name: opus-android-${{ matrix.android_abi }}
           path: ${{ github.workspace }}/opus-output 
           overwrite: true
 
@@ -1571,25 +1649,25 @@ jobs:
     - uses: actions/download-artifact@v8
       if: steps.cache-libs.outputs.cache-hit != 'true'
       with:
-        name: openssl-android
+        name: openssl-android-${{ matrix.arch }}
         path: ${{ github.workspace }}/output/openssl
       
     - uses: actions/download-artifact@v8
       if: steps.cache-libs.outputs.cache-hit != 'true'
       with:
-        name: openh264-android
+        name: openh264-android-${{ matrix.arch }}
         path: ${{ github.workspace }}/output/openh264/
         
     - uses: actions/download-artifact@v8
       if: steps.cache-libs.outputs.cache-hit != 'true'
       with:
-        name: opus-android
+        name: opus-android-${{ matrix.arch }}
         path: ${{ github.workspace }}/output/opus/
         
     - uses: actions/download-artifact@v8
       if: steps.cache-libs.outputs.cache-hit != 'true'
       with:
-        name: bcg729-android
+        name: bcg729-android-${{ matrix.arch }}
         path: ${{ github.workspace }}/output/bcg729/
        
     - name: Create config_site.h
@@ -1649,7 +1727,7 @@ jobs:
       TARGET_ANDROID_API: 28
       OPENSSL_BUILD_OUT_PATH: ${{ github.workspace }}/output/openssl
       OPENH264_BUILD_OUT_PATH: ${{ github.workspace}}/output/openh264
-      OPUS_BUILD_OUT_PATH: ${{ github.workspace }}/output/opus/outputs
+      OPUS_BUILD_OUT_PATH: ${{ github.workspace }}/output/opus
       BCG729_BUILD_OUT_PATH: ${{ github.workspace }}/output/bcg729
 
   pjsip-ios:

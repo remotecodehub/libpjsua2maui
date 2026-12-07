@@ -3031,7 +3031,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         working-directory: ${{ github.workspace }}/nupkg/
         shell: bash
-        run: dotnet nuget push libpjsua2maui.${{ env.VERSION }}.nupkg \
+        run: |
+          dotnet nuget push libpjsua2maui.${{ env.VERSION }}.nupkg \
             --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
@@ -3042,7 +3043,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         working-directory: ${{ github.workspace }}/nupkg/
-        run: dotnet nuget push libpjsua2maui.${{ env.VERSION }}.snupkg \
+        run: |
+          dotnet nuget push libpjsua2maui.${{ env.VERSION }}.snupkg \
             --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
@@ -3053,7 +3055,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         working-directory: ${{ github.workspace }}/nupkg/
         shell: bash
-        run: dotnet nuget push libpjsua2maui.${{ env.VERSION }}.*upkg \
+        run: |
+          dotnet nuget push libpjsua2maui.${{ env.VERSION }}.*upkg \
             --source "https://nuget.pkg.github.com/remotecodehub/index.json" \
             --api-key "${{ secrets.GH_TOKEN }}" \
             --skip-duplicate

@@ -37,7 +37,7 @@
 	<PropertyGroup>
 		<PackageId>libpjsua2maui</PackageId>
 		<Title>libpjsua2maui</Title>
-		<Version>2.17.0.5</Version>
+		<Version>2.18.0.0</Version>
 		<Authors>Weslley Murdock</Authors>
 		<Company>Remote Code Hub</Company>
 		<Product>libpjsua2maui</Product>
@@ -48,7 +48,10 @@ The builds of native libraries targets iOS devices (arm64), iOS simulators (arm6
 android devices (arm64-v8a, armeabi-v7a) and android simulators (x86, x86_64),
 also MacCatalyst (arm64, x86_64) and Windows (x64, ARM64) as well.
 		</Description>
-		<PackageReleaseNotes>- 🧩 Improvement: Add .cs, .cpp and .h source files to src directory in final package
+		<PackageReleaseNotes>
+- ⬆️ Upgrade pjsip version to 2.18
+- ⬆️ Upgrade .net version to 11
+- ⬇️ Dropped support of x86_64 on apple targets
 		</PackageReleaseNotes>
 		<PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
 		<PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>

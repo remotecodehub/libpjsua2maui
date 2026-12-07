@@ -2665,7 +2665,7 @@ jobs:
           path: ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-arm64s.sdk
     
       - uses: actions/download-artifact@v8
-        name: Download pjsip macos (x64)
+        name: Download pjsip macos (arm64)
         with:
           name: pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-arm64.sdk
           path: ${{ env.ARTIFACTS }}/pjsip-${{env.PJSIP_VERSION}}-MacOSX${{ env.SDKVERSION }}-arm64.sdk
@@ -2692,10 +2692,10 @@ jobs:
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-android-x86/java/*.java ${{ github.workspace }}/src/libpjsua2maui/Platforms/Android/org/pjsip
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-android-x86/csharp/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/Android/pjsua2maui/pjsua2
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-android-x86/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/Android/cpp
-          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-x86_64.sdk/cs/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/iOS/pjsua2maui/pjsua2
-          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-x86_64.sdk/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/iOS/cpp
-          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-MacOSX${{ env.SDKVERSION }}-x86_64.sdk/cs/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/MacCatalyst/pjsua2maui/pjsua2
-          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-MacOSX${{ env.SDKVERSION }}-x86_64.sdk/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/MacCatalyst/cpp
+          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-arm64s.sdk/cs/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/iOS/pjsua2maui/pjsua2
+          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-iPhoneSimulator${{ env.SDKVERSION }}-arm64s.sdk/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/iOS/cpp
+          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-MacOSX${{ env.SDKVERSION }}-arm64.sdk/cs/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/MacCatalyst/pjsua2maui/pjsua2
+          cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-MacOSX${{ env.SDKVERSION }}-arm64.sdk/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/MacCatalyst/cpp
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-Win-x64/pjsua2/*.cs ${{ github.workspace }}/src/libpjsua2maui/Platforms/Windows/pjsua2maui/pjsua2
           cp -v ${{ env.ARTIFACTS }}/pjsip-${{ env.PJSIP_VERSION }}-Win-x64/cpp/*.* ${{ github.workspace }}/src/libpjsua2maui/Platforms/Windows/cpp
 

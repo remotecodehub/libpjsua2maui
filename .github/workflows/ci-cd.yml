@@ -3027,12 +3027,27 @@ jobs:
         env: 
           VERSION: ${{ env.VERSION }}
 
+      - name: Validate NuGet package files
+        shell: pwsh
+        working-directory: ${{ github.workspace }}/nupkg/
+        run: |
+          $packages = @(Get-ChildItem -File -Filter 'libpjsua2maui.*.nupkg')
+          $symbolPackages = @(Get-ChildItem -File -Filter 'libpjsua2maui.*.snupkg')
+          if ($packages.Count -ne 1) {
+            throw "Expected one libpjsua2maui .nupkg file, found $($packages.Count)."
+          }
+          if ($symbolPackages.Count -ne 1) {
+            throw "Expected one libpjsua2maui .snupkg file, found $($symbolPackages.Count)."
+          }
+          "NUGET_PACKAGE=$($packages[0].Name)" >> $env:GITHUB_ENV
+          "NUGET_SYMBOL_PACKAGE=$($symbolPackages[0].Name)" >> $env:GITHUB_ENV
+
       - name: Push to NuGet.org (OIDC / Key)
         if: startsWith(github.ref, 'refs/tags/')
         working-directory: ${{ github.workspace }}/nupkg/
         shell: bash
         run: |
-          dotnet nuget push libpjsua2maui.${{ env.VERSION }}.nupkg \
+          dotnet nuget push "$NUGET_PACKAGE" \
             --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
@@ -3044,7 +3059,7 @@ jobs:
         shell: bash
         working-directory: ${{ github.workspace }}/nupkg/
         run: |
-          dotnet nuget push libpjsua2maui.${{ env.VERSION }}.snupkg \
+          dotnet nuget push "$NUGET_SYMBOL_PACKAGE" \
             --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
@@ -3056,10 +3071,12 @@ jobs:
         working-directory: ${{ github.workspace }}/nupkg/
         shell: bash
         run: |
-          dotnet nuget push libpjsua2maui.${{ env.VERSION }}.*upkg \
-            --source "https://nuget.pkg.github.com/remotecodehub/index.json" \
-            --api-key "${{ secrets.GH_TOKEN }}" \
-            --skip-duplicate
+          for package in "$NUGET_PACKAGE" "$NUGET_SYMBOL_PACKAGE"; do
+            dotnet nuget push "$package" \
+              --source "https://nuget.pkg.github.com/remotecodehub/index.json" \
+              --api-key "${{ secrets.GH_TOKEN }}" \
+              --skip-duplicate
+          done
         env: 
           USERNAME: ${{ secrets.GH_USERNAME }}
           VERSION: ${{ env.VERSION }}
